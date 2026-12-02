@@ -1,0 +1,19 @@
+.include ../inv.cir
+.param LAMBDA = 0.09u
+.param l = 2*LAMBDA
+
+.subckt carry_gate c_in simd_mode c_out vdd gnd
+
+X1 simd_mode simd_mode_ vdd gnd inv w_n=3 w_p=4
+
+* 2-input NAND: n_bar = ~(c_in & simd_mode_)
+* Bottom NMOS (M4) gated by static simd_mode_; Top NMOS (M3) gated by late c_in for faster evaluation
+M1 n_bar simd_mode_ vdd vdd CMOSP W = {4*LAMBDA} L = {l} AS={5*4*LAMBDA*LAMBDA} PS={10*LAMBDA+2*4*LAMBDA} AD={5*4*LAMBDA*LAMBDA} PD={10*LAMBDA+2*4*LAMBDA}
+M2 n_bar c_in       vdd vdd CMOSP W = {4*LAMBDA} L = {l} AS={5*4*LAMBDA*LAMBDA} PS={10*LAMBDA+2*4*LAMBDA} AD={5*4*LAMBDA*LAMBDA} PD={10*LAMBDA+2*4*LAMBDA}
+
+M3 n_bar c_in       yn  gnd CMOSN W = {6*LAMBDA} L = {l} AS={5*6*LAMBDA*LAMBDA} PS={10*LAMBDA+2*6*LAMBDA} AD={5*6*LAMBDA*LAMBDA} PD={10*LAMBDA+2*6*LAMBDA}
+M4 yn    simd_mode_ gnd gnd CMOSN W = {6*LAMBDA} L = {l} AS={5*6*LAMBDA*LAMBDA} PS={10*LAMBDA+2*6*LAMBDA} AD={5*6*LAMBDA*LAMBDA} PD={10*LAMBDA+2*6*LAMBDA}
+
+X2 n_bar c_out vdd gnd inv w_n=6 w_p=12
+
+.ends carry_gate

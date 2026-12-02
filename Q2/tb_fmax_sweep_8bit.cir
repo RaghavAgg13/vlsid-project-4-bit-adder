@@ -1,0 +1,193 @@
+Closed-Loop f_max Clock Period Sweep Testbench (8-bit SIMD Adder)
+
+* .include adder_8bit.cir
+* for post-layout SIMD:
+.include ../Magic/adder_8bit.spice
+* for no-SIMD baseline (pre / post):
+* .include adder_8bit_no_simd.cir
+* .include ../Magic/adder_8bit_no_simd.spice
+
+.param T    = 1500p
+.param tr   = 25p
+.param half = {0.5*T}
+.param pw   = {0.5*T - tr}
+.param dt   = {T/50}
+
+VDD vdd gnd 1.8V
+
+VClk  clk  gnd PULSE(0 1.8 {half} {tr} {tr} {pw} {T})
+VClk_ clk_ gnd PULSE(1.8 0 {half} {tr} {tr} {pw} {T})
+
+* SIMD_MODE = 0 (8-bit mode) | change to 1.8V for Mode 1 (Dual 4-bit)
+Vsimd simd_mode_ gnd 0V
+* Vsimd simd_mode_ gnd 1.8V
+
+* 10 critical stress vectors (0x00, 0xFF, 0x59+0x28, 0xBD+0x47, 0x2F+0x31, 0xC6+0xA5, 0xAA+0x55)
+Va0  a0_ gnd PWL(0n 0V {1.28*T-tr} 0V {1.28*T} 1.8V {2.28*T-tr} 1.8V {2.28*T} 0V {3.28*T-tr} 0V {3.28*T} 1.8V {7.28*T-tr} 1.8V {7.28*T} 0V {8.28*T-tr} 0V {8.28*T} 1.8V {9.28*T-tr} 1.8V {9.28*T} 0V)
+Va1  a1_ gnd PWL(0n 0V {1.28*T-tr} 0V {1.28*T} 1.8V {2.28*T-tr} 1.8V {2.28*T} 0V {3.28*T-tr} 0V {3.28*T} 1.8V {4.28*T-tr} 1.8V {4.28*T} 0V {6.28*T-tr} 0V {6.28*T} 1.8V)
+Va2  a2_ gnd PWL(0n 0V {1.28*T-tr} 0V {1.28*T} 1.8V {2.28*T-tr} 1.8V {2.28*T} 0V {3.28*T-tr} 0V {3.28*T} 1.8V {4.28*T-tr} 1.8V {4.28*T} 0V {5.28*T-tr} 0V {5.28*T} 1.8V {9.28*T-tr} 1.8V {9.28*T} 0V)
+Va3  a3_ gnd PWL(0n 0V {1.28*T-tr} 0V {1.28*T} 1.8V {2.28*T-tr} 1.8V {2.28*T} 0V {3.28*T-tr} 0V {3.28*T} 1.8V {7.28*T-tr} 1.8V {7.28*T} 0V {8.28*T-tr} 0V {8.28*T} 1.8V)
+Va4  a4_ gnd PWL(0n 0V {1.28*T-tr} 0V {1.28*T} 1.8V {2.28*T-tr} 1.8V {2.28*T} 0V {3.28*T-tr} 0V {3.28*T} 1.8V {6.28*T-tr} 1.8V {6.28*T} 0V {8.28*T-tr} 0V {8.28*T} 1.8V {9.28*T-tr} 1.8V {9.28*T} 0V)
+Va5  a5_ gnd PWL(0n 0V {1.28*T-tr} 0V {1.28*T} 1.8V {2.28*T-tr} 1.8V {2.28*T} 0V {3.28*T-tr} 0V {3.28*T} 1.8V {4.28*T-tr} 1.8V {4.28*T} 0V {5.28*T-tr} 0V {5.28*T} 1.8V {7.28*T-tr} 1.8V {7.28*T} 0V {8.28*T-tr} 0V {8.28*T} 1.8V)
+Va6  a6_ gnd PWL(0n 0V {1.28*T-tr} 0V {1.28*T} 1.8V {2.28*T-tr} 1.8V {2.28*T} 0V {3.28*T-tr} 0V {3.28*T} 1.8V {5.28*T-tr} 1.8V {5.28*T} 0V {7.28*T-tr} 0V {7.28*T} 1.8V {9.28*T-tr} 1.8V {9.28*T} 0V)
+Va7  a7_ gnd PWL(0n 0V {1.28*T-tr} 0V {1.28*T} 1.8V {2.28*T-tr} 1.8V {2.28*T} 0V {3.28*T-tr} 0V {3.28*T} 1.8V {4.28*T-tr} 1.8V {4.28*T} 0V {5.28*T-tr} 0V {5.28*T} 1.8V {6.28*T-tr} 1.8V {6.28*T} 0V {7.28*T-tr} 0V {7.28*T} 1.8V)
+
+Vb0  b0_ gnd PWL(0n 0V {2.28*T-tr} 0V {2.28*T} 1.8V {4.28*T-tr} 1.8V {4.28*T} 0V {5.28*T-tr} 0V {5.28*T} 1.8V {8.28*T-tr} 1.8V {8.28*T} 0V {9.28*T-tr} 0V {9.28*T} 1.8V)
+Vb1  b1_ gnd PWL(0n 0V {2.28*T-tr} 0V {2.28*T} 1.8V {4.28*T-tr} 1.8V {4.28*T} 0V {5.28*T-tr} 0V {5.28*T} 1.8V {6.28*T-tr} 1.8V {6.28*T} 0V)
+Vb2  b2_ gnd PWL(0n 0V {2.28*T-tr} 0V {2.28*T} 1.8V {4.28*T-tr} 1.8V {4.28*T} 0V {5.28*T-tr} 0V {5.28*T} 1.8V {6.28*T-tr} 1.8V {6.28*T} 0V {7.28*T-tr} 0V {7.28*T} 1.8V {8.28*T-tr} 1.8V {8.28*T} 0V {9.28*T-tr} 0V {9.28*T} 1.8V)
+Vb3  b3_ gnd PWL(0n 0V {2.28*T-tr} 0V {2.28*T} 1.8V {5.28*T-tr} 1.8V {5.28*T} 0V)
+Vb4  b4_ gnd PWL(0n 0V {2.28*T-tr} 0V {2.28*T} 1.8V {4.28*T-tr} 1.8V {4.28*T} 0V {6.28*T-tr} 0V {6.28*T} 1.8V {7.28*T-tr} 1.8V {7.28*T} 0V {9.28*T-tr} 0V {9.28*T} 1.8V)
+Vb5  b5_ gnd PWL(0n 0V {2.28*T-tr} 0V {2.28*T} 1.8V {5.28*T-tr} 1.8V {5.28*T} 0V {6.28*T-tr} 0V {6.28*T} 1.8V {8.28*T-tr} 1.8V {8.28*T} 0V)
+Vb6  b6_ gnd PWL(0n 0V {2.28*T-tr} 0V {2.28*T} 1.8V {4.28*T-tr} 1.8V {4.28*T} 0V {5.28*T-tr} 0V {5.28*T} 1.8V {6.28*T-tr} 1.8V {6.28*T} 0V {9.28*T-tr} 0V {9.28*T} 1.8V)
+Vb7  b7_ gnd PWL(0n 0V {2.28*T-tr} 0V {2.28*T} 1.8V {4.28*T-tr} 1.8V {4.28*T} 0V {7.28*T-tr} 0V {7.28*T} 1.8V {8.28*T-tr} 1.8V {8.28*T} 0V)
+
+Vc0  c0_ gnd PWL(0n 0V {1.28*T-tr} 0V {1.28*T} 1.8V {4.28*T-tr} 1.8V {4.28*T} 0V {5.28*T-tr} 0V {5.28*T} 1.8V {6.28*T-tr} 1.8V {6.28*T} 0V {7.28*T-tr} 0V {7.28*T} 1.8V {8.28*T-tr} 1.8V {8.28*T} 0V {9.28*T-tr} 0V {9.28*T} 1.8V)
+
+Xadder gnd vdd clk clk_
++ a0_ b0_ a1_ b1_ a2_ b2_ a3_ b3_
++ a4_ b4_ a5_ b5_ a6_ b6_ a7_ b7_
++ c0_ simd_mode_
++ l_s0 l_s1 l_s2 l_s3 l_cout0
++ l_s4 l_s5 l_s6 l_s7 l_cout1
++ adder_8bit
+
+* For no-SIMD baseline, comment Xadder above and uncomment below:
+* Xadder gnd vdd clk clk_
+* + a0_ b0_ a1_ b1_ a2_ b2_ a3_ b3_
+* + a4_ b4_ a5_ b5_ a6_ b6_ a7_ b7_
+* + c0_
+* + l_s0 l_s1 l_s2 l_s3 l_cout0
+* + l_s4 l_s5 l_s6 l_s7 l_cout1
+* + adder_8bit_no_simd
+
+.tran {dt} {12*T}
+
+* For SIMD_MODE 1, change t_ps to 800
+.control
+set t_ps = 1500
+set t_min_ps = 0
+
+dowhile $t_ps ge 500
+    alterparam T = {$t_ps}p
+    reset
+    run
+    linearize v(a0_) v(a1_) v(a2_) v(a3_) v(a4_) v(a5_) v(a6_) v(a7_) v(b0_) v(b1_) v(b2_) v(b3_) v(b4_) v(b5_) v(b6_) v(b7_) v(c0_) v(simd_mode_) v(l_s0) v(l_s1) v(l_s2) v(l_s3) v(l_cout0) v(l_s4) v(l_s5) v(l_s6) v(l_s7) v(l_cout1)
+
+    set bad = 0
+    set k = 0
+    dowhile $k le 9
+        let ii = 50 * $k + 22
+        let io = 50 * $k + 119
+
+        let a0 = v(a0_)[ii] gt 0.9
+        let a1 = v(a1_)[ii] gt 0.9
+        let a2 = v(a2_)[ii] gt 0.9
+        let a3 = v(a3_)[ii] gt 0.9
+        let a4 = v(a4_)[ii] gt 0.9
+        let a5 = v(a5_)[ii] gt 0.9
+        let a6 = v(a6_)[ii] gt 0.9
+        let a7 = v(a7_)[ii] gt 0.9
+
+        let b0 = v(b0_)[ii] gt 0.9
+        let b1 = v(b1_)[ii] gt 0.9
+        let b2 = v(b2_)[ii] gt 0.9
+        let b3 = v(b3_)[ii] gt 0.9
+        let b4 = v(b4_)[ii] gt 0.9
+        let b5 = v(b5_)[ii] gt 0.9
+        let b6 = v(b6_)[ii] gt 0.9
+        let b7 = v(b7_)[ii] gt 0.9
+
+        let c0 = v(c0_)[ii] gt 0.9
+        let sv = v(simd_mode_)[ii] gt 0.9
+
+        let t0 = a0 + b0 + c0
+        let e_s0 = (t0 eq 1) or (t0 eq 3)
+        let cc1 = t0 gt 1
+
+        let t1 = a1 + b1 + cc1
+        let e_s1 = (t1 eq 1) or (t1 eq 3)
+        let cc2 = t1 gt 1
+
+        let t2 = a2 + b2 + cc2
+        let e_s2 = (t2 eq 1) or (t2 eq 3)
+        let cc3 = t2 gt 1
+
+        let t3 = a3 + b3 + cc3
+        let e_s3 = (t3 eq 1) or (t3 eq 3)
+        let e_c0 = t3 gt 1
+
+        let c_in1 = e_c0 * (1 - sv)
+
+        let t4 = a4 + b4 + c_in1
+        let e_s4 = (t4 eq 1) or (t4 eq 3)
+        let cc5 = t4 gt 1
+
+        let t5 = a5 + b5 + cc5
+        let e_s5 = (t5 eq 1) or (t5 eq 3)
+        let cc6 = t5 gt 1
+
+        let t6 = a6 + b6 + cc6
+        let e_s6 = (t6 eq 1) or (t6 eq 3)
+        let cc7 = t6 gt 1
+
+        let t7 = a7 + b7 + cc7
+        let e_s7 = (t7 eq 1) or (t7 eq 3)
+        let e_c1 = t7 gt 1
+
+        let vs0 = v(l_s0)[io]
+        let vs1 = v(l_s1)[io]
+        let vs2 = v(l_s2)[io]
+        let vs3 = v(l_s3)[io]
+        let vc0 = v(l_cout0)[io]
+        let vs4 = v(l_s4)[io]
+        let vs5 = v(l_s5)[io]
+        let vs6 = v(l_s6)[io]
+        let vs7 = v(l_s7)[io]
+        let vc1 = v(l_cout1)[io]
+
+        let f0 = ((e_s0 eq 1) and (vs0 gt 0.25)) or ((e_s0 eq 0) and (vs0 lt 1.55))
+        let f1 = ((e_s1 eq 1) and (vs1 gt 0.25)) or ((e_s1 eq 0) and (vs1 lt 1.55))
+        let f2 = ((e_s2 eq 1) and (vs2 gt 0.25)) or ((e_s2 eq 0) and (vs2 lt 1.55))
+        let f3 = ((e_s3 eq 1) and (vs3 gt 0.25)) or ((e_s3 eq 0) and (vs3 lt 1.55))
+        let f4 = ((e_c0 eq 1) and (vc0 gt 0.25)) or ((e_c0 eq 0) and (vc0 lt 1.55))
+        let f5 = ((e_s4 eq 1) and (vs4 gt 0.25)) or ((e_s4 eq 0) and (vs4 lt 1.55))
+        let f6 = ((e_s5 eq 1) and (vs5 gt 0.25)) or ((e_s5 eq 0) and (vs5 lt 1.55))
+        let f7 = ((e_s6 eq 1) and (vs6 gt 0.25)) or ((e_s6 eq 0) and (vs6 lt 1.55))
+        let f8 = ((e_s7 eq 1) and (vs7 gt 0.25)) or ((e_s7 eq 0) and (vs7 lt 1.55))
+        let f9 = ((e_c1 eq 1) and (vc1 gt 0.25)) or ((e_c1 eq 0) and (vc1 lt 1.55))
+
+        let any_bad = f0 + f1 + f2 + f3 + f4 + f5 + f6 + f7 + f8 + f9
+        if $&any_bad gt 0
+            set bad = 1
+            break
+        end
+        let next_k = $k + 1
+        set k = "$&next_k"
+    end
+
+    if $bad eq 1
+        echo "FAIL at T = $t_ps ps (cycle $k)"
+        destroy all
+        break
+    else
+        echo "PASS at T = $t_ps ps"
+        set t_min_ps = $t_ps
+        let next_t = $t_ps - 10
+        set t_ps = "$&next_t"
+        destroy all
+    end
+end
+
+if $t_min_ps gt 0
+    alterparam T = {$t_min_ps}p
+    reset
+    run
+    set hcopypscolor = 1
+    set curplottitle = Raghav_Aggarwal-2025102076-Part2-fmax_sweep
+    let f_max_ghz = 1000.0 / $t_min_ps
+    echo "T_min = $t_min_ps ps | f_max = $&f_max_ghz GHz"
+    
+    plot v(clk) v(l_s0) v(l_s3) v(l_cout0) v(l_s4) v(l_s7) v(l_cout1)
+end
+.endc
+.end

@@ -1,0 +1,112 @@
+All combinations sweep for fmax
+* Sweeps clock period T from 650ps down to 450ps (10 ps step), verifies every combination 
+
+.include adder_4bit.cir
+* for post-layout
+* .include Magic/adder_2.spice
+
+.param T = 650p
+.param tr = 0.08*T
+.param half = 0.5*T
+.param pw = 0.5*T - tr
+.param dt = T/50
+
+VDD vdd gnd 1.8V
+VA0 a0_ gnd PULSE(0 1.8 0n {tr} {tr} {1*T - tr} {2*T})
+VA1 a1_ gnd PULSE(0 1.8 0n {tr} {tr} {2*T - tr} {4*T})
+VA2 a2_ gnd PULSE(0 1.8 0n {tr} {tr} {4*T - tr} {8*T})
+VA3 a3_ gnd PULSE(0 1.8 0n {tr} {tr} {8*T - tr} {16*T})
+VB0 b0_ gnd PULSE(0 1.8 0n {tr} {tr} {16*T - tr} {32*T})
+VB1 b1_ gnd PULSE(0 1.8 0n {tr} {tr} {32*T - tr} {64*T})
+VB2 b2_ gnd PULSE(0 1.8 0n {tr} {tr} {64*T - tr} {128*T})
+VB3 b3_ gnd PULSE(0 1.8 0n {tr} {tr} {128*T - tr} {256*T})
+VC0 c0_ gnd PULSE(0 1.8 0n {tr} {tr} {256*T - tr} {512*T})
+VClk  clk  gnd PULSE(0 1.8 {half} {tr} {tr} {pw} {T})
+VClk_ clk_ gnd PULSE(1.8 0 {half} {tr} {tr} {pw} {T})
+
+Xadder a0_ a1_ a2_ a3_ b0_ b1_ b2_ b3_ c0_ clk clk_ vdd gnd s0 s1 s2 s3 c_out adder_4bit
+
+.tran {dt} {515*T}
+
+.control
+set t_ps = 650
+* for post-layout:
+* set t_ps = 750
+set t_min = 0
+
+while $t_ps >= 450
+    alterparam T = {$t_ps}p
+    reset
+    
+    run
+    linearize v(a0_) v(a1_) v(a2_) v(a3_) v(b0_) v(b1_) v(b2_) v(b3_) v(c0_) v(s0) v(s1) v(s2) v(s3) v(c_out)
+
+    let va0 = v(a0_)
+    let va1 = v(a1_)
+    let va2 = v(a2_)
+    let va3 = v(a3_)
+    let vb0 = v(b0_)
+    let vb1 = v(b1_)
+    let vb2 = v(b2_)
+    let vb3 = v(b3_)
+    let vc0 = v(c0_)
+    let vs0v = v(s0)
+    let vs1v = v(s1)
+    let vs2v = v(s2)
+    let vs3v = v(s3)
+    let vcv  = v(c_out)
+
+    set k = 0
+    set fail = 0
+    while $k < 512
+        let ii = 50 * $k + 12
+        let io = 50 * $k + 115
+
+        let a   = (va0[$&ii] gt 0.9) + 2*(va1[$&ii] gt 0.9) + 4*(va2[$&ii] gt 0.9) + 8*(va3[$&ii] gt 0.9)
+        let b   = (vb0[$&ii] gt 0.9) + 2*(vb1[$&ii] gt 0.9) + 4*(vb2[$&ii] gt 0.9) + 8*(vb3[$&ii] gt 0.9)
+        let cin = (vc0[$&ii] gt 0.9)
+        let exp = a + b + cin
+
+        let s0val = vs0v[$&io]
+        let s1val = vs1v[$&io]
+        let s2val = vs2v[$&io]
+        let s3val = vs3v[$&io]
+        let cval  = vcv[$&io]
+
+        let got = (s0val gt 0.9) + 2*(s1val gt 0.9) + 4*(s2val gt 0.9) + 8*(s3val gt 0.9) + 16*(cval gt 0.9)
+        let rail_bad = ((s0val gt 0.20) and (s0val lt 1.60)) or ((s1val gt 0.20) and (s1val lt 1.60)) or ((s2val gt 0.20) and (s2val lt 1.60)) or ((s3val gt 0.20) and (s3val lt 1.60)) or ((cval gt 0.20) and (cval lt 1.60))
+
+        if (got ne exp) or (rail_bad gt 0.5)
+            echo "FAIL at $t_ps ps (cyc $k: A=$&a B=$&b C0=$&cin exp=$&exp got=$&got c_out=$&cval)"
+            set fail = 1
+            break
+        end
+
+        let nk = $k + 1
+        set k = "$&nk"
+    end
+
+    if $fail eq 1
+        break
+    end
+
+    echo "PASS at $t_ps ps"
+    set t_min = $t_ps
+    let next_t = $t_ps - 10
+    set t_ps = "$&next_t"
+    destroy all
+end
+
+let f_max = 1000.0 / $t_min
+echo "====================================================="
+echo "T_min = $t_min ps"
+echo "f_max = $&f_max GHz"
+echo "====================================================="
+
+destroy all
+alterparam T = {$t_min}p
+reset
+tran 4p 12.5n
+wrdata tb_fmax_sweep.txt v(xadder.a0) v(xadder.a1) v(xadder.a2) v(xadder.a3) v(xadder.b0) v(s0) v(s1) v(s2) v(s3) v(c_out)
+.endc
+.end

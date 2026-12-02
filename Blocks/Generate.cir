@@ -1,0 +1,37 @@
+4 Bit Parallel XOR
+
+.include TSMC_180nm.txt
+.param LAMBDA = 0.09u
+.include and.cir
+.global gnd
+
+VDD vdd gnd 1.8V
+VA0 a0 gnd PULSE(0 1.8 0n 0.05n 0.05n 2n 4n)
+VA1 a1 gnd PULSE(0 1.8 0n 0.05n 0.05n 4n 8n)
+VA2 a2 gnd PULSE(0 1.8 0n 0.05n 0.05n 8n 16n)
+VA3 a3 gnd PULSE(0 1.8 0n 0.05n 0.05n 16n 32n)
+
+VB0 b0 gnd PULSE(0 1.8 0n 0.05n 0.05n 32n 64n)
+VB1 b1 gnd PULSE(0 1.8 0n 0.05n 0.05n 64n 128n)
+VB2 b2 gnd PULSE(0 1.8 0n 0.05n 0.05n 128n 256n)
+VB3 b3 gnd PULSE(0 1.8 0n 0.05n 0.05n 256n 512n)
+
+VClk clk gnd PULSE(0 1.8 1n 0.05n 0.05n 1n 2n)
+
+X0 a0 b0 out0 clk vdd gnd and
+X1 a1 b1 out1 clk vdd gnd and
+X2 a2 b2 out2 clk vdd gnd and
+X3 a3 b3 out3 clk vdd gnd and
+
+.tran 0.05n 512n
+
+.control
+set hcopypscolor = 1 *White background
+set curplottitle = Raghav_Aggarwal-2025102076-Part1-Q3-Generate
+run
+
+plot v(a0) v(a1) v(a2) v(a3) v(b0) v(b1) v(b2) v(b3) v(out0) v(out1) v(out2) v(out3)
+wrdata Generate.txt v(a0) v(a1) v(a2) v(a3) v(b0) v(b1) v(b2) v(b3) v(out0) v(out1) v(out2) v(out3)
+
+.endc
+.end

@@ -1,0 +1,17 @@
+.include inv.cir
+.param LAMBDA = 0.09u
+.param l = 2*LAMBDA
+
+.subckt xor a b out vdd gnd params: w_p=3*LAMBDA w_n=3*LAMBDA
+
+X1 b b_ vdd gnd inv w_n=3 w_p=3
+
+M1 x b  a  gnd CMOSN W = {w_n} L = {l} AS={5*w_n*LAMBDA} PS={10*LAMBDA+2*w_n} AD={5*w_n*LAMBDA} PD={10*LAMBDA+2*w_n}
+M2 x a  b  gnd CMOSN W = {w_n} L = {l} AS={5*w_n*LAMBDA} PS={10*LAMBDA+2*w_n} AD={5*w_n*LAMBDA} PD={10*LAMBDA+2*w_n}
+
+M3 x b_ a  vdd CMOSP W = {w_p} L = {l} AS={5*w_p*LAMBDA} PS={10*LAMBDA+2*w_p} AD={5*w_p*LAMBDA} PD={10*LAMBDA+2*w_p}
+M4 x a  b_ vdd CMOSP W = {w_p} L = {l} AS={5*w_p*LAMBDA} PS={10*LAMBDA+2*w_p} AD={5*w_p*LAMBDA} PD={10*LAMBDA+2*w_p}
+
+X2 x out vdd gnd inv w_n=4 w_p=7
+
+.ends xor

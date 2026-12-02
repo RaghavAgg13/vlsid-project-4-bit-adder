@@ -1,0 +1,51 @@
+* NGSPICE file created from dff.ext - technology: scmos
+
+.global Vdd Gnd clk_
+
+.subckt dff d out clk vdd gnd
+M1000 m clk_ d Gnd nfet w=0.27u l=0.18u
++  ad=0.1782p pd=1.8u as=0.1782p ps=1.8u
+M1001 qm clk_ q_ vdd pfet w=0.27u l=0.18u
++  ad=0.1134p pd=1.08u as=0.1782p ps=1.8u
+M1002 out q_ gnd Gnd nfet w=0.27u l=0.18u
++  ad=0.1782p pd=1.8u as=0.1134p ps=1.08u
+M1003 gnd m qm Gnd nfet w=0.27u l=0.18u
++  ad=0.1134p pd=1.08u as=0.1134p ps=1.08u
+M1004 qm clk q_ Gnd nfet w=0.27u l=0.18u
++  ad=0.1134p pd=1.08u as=0.1782p ps=1.8u
+M1005 vdd m qm vdd pfet w=0.27u l=0.18u
++  ad=0.1215p pd=1.08u as=0.1134p ps=1.08u
+M1006 out q_ vdd vdd pfet w=0.36u l=0.18u
++  ad=0.1944p pd=1.8u as=0.1215p ps=1.08u
+M1007 m clk d vdd pfet w=0.27u l=0.18u
++  ad=0.1782p pd=1.8u as=0.1782p ps=1.8u
+C0 clk d 0.07364f
+C1 clk gnd 0
+C2 qm gnd 0.03038f
+C3 vdd out 0.03389f
+C4 m clk_ 0.01325f
+C5 vdd clk_ 0.01907f
+C6 clk q_ 0.01687f
+C7 qm q_ 0.16732f
+C8 vdd m 0.04158f
+C9 d clk_ 0.0093f
+C10 gnd out 0.03034f
+C11 qm clk 0.00314f
+C12 m d 0.123f
+C13 vdd d 0.02179f
+C14 clk_ gnd 0
+C15 m gnd 0.01855f
+C16 q_ out 0.03579f
+C17 clk_ q_ 0.00895f
+C18 m q_ 0.29468f
+C19 vdd q_ 0.0419f
+C20 d gnd 0.01653f
+C21 clk clk_ 0.32875f
+C22 qm clk_ 0.00314f
+C23 clk m 0.11438f
+C24 qm m 0.01173f
+C25 vdd clk 0.01963f
+C26 vdd qm 0.03555f
+C27 q_ gnd 0.01855f
+.ends
+

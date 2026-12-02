@@ -1,0 +1,10 @@
+.subckt inv x y vdd gnd params: w_n=3 w_p=10
+M1 y x gnd gnd CMOSN W = {w_n*LAMBDA} L = {2*LAMBDA} AS={5*w_n*LAMBDA*LAMBDA} PS={10*LAMBDA+2*w_n*LAMBDA} AD={5*w_n*LAMBDA*LAMBDA} PD={10*LAMBDA+2*w_n*LAMBDA}
+M2 y x vdd vdd CMOSP W = {w_p*LAMBDA} L = {2*LAMBDA} AS={5*w_p*LAMBDA*LAMBDA} PS={10*LAMBDA+2*w_p*LAMBDA} AD={5*w_p*LAMBDA*LAMBDA} PD={10*LAMBDA+2*w_p*LAMBDA}
+
+.ends inv
+
+.subckt inv_sk x y vdd gnd
+M1 y x gnd gnd CMOSN W = {3*LAMBDA} L = {2*LAMBDA} AS={5*3*LAMBDA*LAMBDA} PS={10*LAMBDA+2*3*LAMBDA} AD={5*3*LAMBDA*LAMBDA} PD={10*LAMBDA+2*3*LAMBDA}
+M2 y x vdd vdd CMOSP W = {12*LAMBDA} L = {2*LAMBDA} AS={5*12*LAMBDA*LAMBDA} PS={10*LAMBDA+2*12*LAMBDA} AD={5*12*LAMBDA*LAMBDA} PD={10*LAMBDA+2*12*LAMBDA}
+.ends inv_sk

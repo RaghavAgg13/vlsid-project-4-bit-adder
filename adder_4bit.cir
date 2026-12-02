@@ -1,0 +1,61 @@
+* 4-Bit Carry Lookhead Adder
+
+.include TSMC_180nm.txt
+.param LAMBDA = 0.09u
+.param l = 2*LAMBDA
+.include inv.cir
+.include xor.cir
+.include and.cir
+.include sum_block.cir
+.include dff.cir
+.include carry.cir
+.global gnd clk_
+
+.subckt adder_4bit a0_ a1_ a2_ a3_ b0_ b1_ b2_ b3_ c0_ clk clk_ vdd gnd s0 s1 s2 s3 c_out
+
+* Logic
+X1_ c0_ c0 clk vdd gnd dff
+X1 a0_ a0 clk vdd gnd dff
+X2 a1_ a1 clk vdd gnd dff
+X3 a2_ a2 clk vdd gnd dff
+X4 a3_ a3 clk vdd gnd dff
+X5 b0_ b0 clk vdd gnd dff
+X6 b1_ b1 clk vdd gnd dff
+X7 b2_ b2 clk vdd gnd dff
+X8 b3_ b3 clk vdd gnd dff
+
+X9 a0 b0 g0 clk_ vdd gnd and
+X10 a1 b1 g1 clk_ vdd gnd and
+X11 a2 b2 g2 clk_ vdd gnd and
+X12 a3 b3 g3 clk_ vdd gnd and
+
+X13 a0 b0 p0 vdd gnd xor
+X14 a1 b1 p1 vdd gnd xor
+X15 a2 b2 p2 vdd gnd xor
+X16 a3 b3 p3 vdd gnd xor
+
+X_c c0 p0 p1 p2 p3 g0 g1 g2 g3
++ x1 x2 x3 c1 c2 c3 c4 clk_ vdd gnd carry
+
+* Sum block
+X5_1 c0 x0 vdd gnd inv w_n=3 w_p=5
+
+X17 p0 c0 x0 s0_ vdd gnd sum_block
+X18 p1 c1 x1 s1_ vdd gnd sum_block
+X19 p2 c2 x2 s2_ vdd gnd sum_block
+X20 p3 c3 x3 s3_ vdd gnd sum_block
+
+X21 c4 c_out clk vdd gnd dff
+X22 s0_ s0 clk vdd gnd dff
+X23 s1_ s1 clk vdd gnd dff
+X24 s2_ s2 clk vdd gnd dff
+X25 s3_ s3 clk vdd gnd dff
+
+* Output load inverters
+Xl_0 s0 l_s0 vdd gnd inv w_n=10 w_p=20
+Xl_1 s1 l_s1 vdd gnd inv w_n=10 w_p=20
+Xl_2 s2 l_s2 vdd gnd inv w_n=10 w_p=20
+Xl_3 s3 l_s3 vdd gnd inv w_n=10 w_p=20
+Xl_4 c_out l_cout vdd gnd inv w_n=10 w_p=20
+
+.ends adder_4bit

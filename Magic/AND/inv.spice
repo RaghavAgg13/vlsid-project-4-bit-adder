@@ -1,0 +1,21 @@
+* SPICE3 file created from pro_gate.ext - technology: scmos
+
+.option scale=10n
+
+M1000 out in vdd w_n29_n3# pfet w=36 l=18
++  ad=1.62n pd=0.162m as=1.62n ps=0.162m
+M1001 out in gnd Gnd nfet w=27 l=18
++  ad=1.539n pd=0.162m as=1.539n ps=0.162m
+C0 in vdd 0.01376f
+C1 in out 0.03218f
+C2 gnd out 0.04816f
+C3 w_n29_n3# vdd 0.01494f
+C4 gnd in 0.02997f
+C5 w_n29_n3# out 0.00828f
+C6 vdd out 0.03718f
+C7 w_n29_n3# in 0.01936f
+C8 gnd 0 0.08897f **FLOATING
+C9 out 0 0.06121f **FLOATING
+C10 vdd 0 0.08399f **FLOATING
+C11 in 0 0.16266f **FLOATING
+C12 w_n29_n3# 0 0.38569f **FLOATING

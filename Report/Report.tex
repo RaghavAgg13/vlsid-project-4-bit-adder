@@ -1,0 +1,1307 @@
+%++++++++++++++++++++++++++++++++++++++++
+% Don't modify this section unless you know what you're doing!
+\documentclass[letterpaper,12pt,fleqn]{article}
+\usepackage{tabularx}
+\usepackage{amsmath}
+\usepackage{graphicx}
+\usepackage[margin=0.5in,letterpaper]{geometry}
+\usepackage[final]{hyperref}
+\usepackage{longtable}
+\usepackage{multirow}
+\usepackage{helvet}
+\usepackage{float}
+\usepackage{subcaption}
+\usepackage{caption}
+\usepackage{listings}
+\usepackage{xcolor}
+
+\setlength{\parindent}{0pt}
+\setlength{\belowcaptionskip}{-5pt}
+
+\captionsetup{skip=2pt, labelformat=empty}
+
+\definecolor{mygreen}{rgb}{0,0.6,0}
+\definecolor{mygray}{rgb}{0.5,0.5,0.5}
+\definecolor{mypurple}{rgb}{0.58,0,0.82}
+\definecolor{mybackground}{rgb}{0.96,0.96,0.96} % Very light gray
+
+\pdfcompresslevel=1
+\pdfobjcompresslevel=0
+
+\lstdefinelanguage{Spice}{
+    morecomment=[l]{*},
+    morecomment=[l]{;},
+    morestring=[b]",
+    morekeywords={
+        .include, .lib, .model, .subckt, .ends, .end,
+        .dc, .ac, .tran, .control, .endc, .meas, .measure,
+        .print, .plot, .option, .global, .param, run, wrdata
+    },
+    sensitive=false
+}
+
+\lstset{
+    language=Spice,
+    backgroundcolor=\color{mybackground}, % Soft background color
+    basicstyle=\ttfamily\small,           % Clean typewriter font
+    keywordstyle=\color{blue},
+    commentstyle=\color{mygreen},
+    stringstyle=\color{mypurple},
+    numberstyle=\tiny\color{mygray},
+    numbers=left,
+    stepnumber=1,
+    breaklines=true,
+    showstringspaces=false,
+    rulecolor=\color{lightgray},
+    framesep=10pt,
+    xleftmargin=20pt,
+    framexleftmargin=20pt
+}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=blue,
+    citecolor=blue,
+    filecolor=magenta,
+    urlcolor=blue
+}
+%++++++++++++++++++++++++++++++++++++++++
+
+\begin{document}
+
+\title{EC2.201: VLSI Design\\[1ex] Course Project}
+\author{}
+\date{}
+\maketitle
+
+\begin{flushright}
+ Name: Raghav Aggarwal \\
+ Roll Number: 2025102076
+\end{flushright}
+\vspace{-0.5cm}
+
+Github Link: \href{https://github.com/RaghavAgg13/vlsid-project-4-bit-adder}{Github}
+
+% ============================================================ %
+%                          PART I                              %
+% ============================================================ %
+\section*{Part-I: 4-bit Carry Look Ahead Adder}
+
+% ---------------------- QUESTION 1 -------------------------- %
+\subsection*{Q1: Proposed Adder Structure}
+
+\subsubsection*{Theory \& Architecture}
+For a 4-bit adder taking inputs $A = a_3a_2a_1a_0$, $B = b_3b_2b_1b_0$, and carry-in $C_0$, the bitwise propagate and generate signals are:
+\[
+P_i = A_i \oplus B_i, \qquad G_i = A_i \cdot B_i \qquad (i = 0, 1, 2, 3)
+\]
+Using $C_{i+1} = G_i + P_i C_i$ and expanding recursively removes the ripple chain, so every carry is evaluated directly from $P_i$, $G_i$, and $C_0$:
+\begin{align*}
+C_1 &= G_0 + P_0 C_0 \\
+C_2 &= G_1 + P_1 G_0 + P_1 P_0 C_0 \\
+C_3 &= G_2 + P_2 G_1 + P_2 P_1 G_0 + P_2 P_1 P_0 C_0 \\
+C_4 &= G_3 + P_3 G_2 + P_3 P_2 G_1 + P_3 P_2 P_1 G_0 + P_3 P_2 P_1 P_0 C_0
+\end{align*}
+The sum bits are then computed as:
+\[
+S_i = P_i \oplus C_i \qquad (i = 0, 1, 2, 3)
+\]
+
+\smallskip
+The order of operations performed ($V_{DD} = 1.8$ V, $\lambda = 0.09\ \mu$m, nominal channel length $L = 2\lambda = 0.18\ \mu$m, $W_{min} = 3\lambda = 0.27\ \mu$m) using a registered hybrid static and domino datapath:
+\begin{gather*}
+A, B, C_0 \;\rightarrow\; \text{Input DFFs} \;\rightarrow\; P_i,\ G_i \;\rightarrow\; \text{Domino Carry} \;\rightarrow\; \text{TG-Mux Sum} \;\rightarrow\; \\
+\text{Output DFFs} \;\rightarrow\; \text{Load INVs}
+\end{gather*}
+
+\begin{itemize}
+    \item \textbf{Input \& Output Flip-Flops (\texttt{dff}):} $14$ positive edge-triggered 8T Transmission-Gate Master-Slave DFFs ($9$ for $A[3:0], B[3:0], C_0$ and $5$ for $S[3:0], C_{out}$).
+    \item \textbf{Static Propagate \& Generate (\texttt{xor}, \texttt{and}):} 8T buffered pass-gate XORs for $P_i$ and 6T static CMOS ANDs for $G_i$. Since input DFFs launch $A_i, B_i$ on the rising edge of $clk$, $P_i$ and $G_i$ settle during the $clk = 1$ half-cycle while the carry block is precharging, adding zero clock load.
+    \item \textbf{Domino Carry Lookahead (\texttt{carry}):} A 34T footed Multiple-Output Domino Logic (MODL for $C_1, C_2$ and pairwise EMODL for $C_3, C_4$) block clocked by $\overline{clk}$: when $clk = 1$ ($\overline{clk} = 0$), internal dynamic nodes precharge to $V_{DD}$; when $clk = 0$ ($\overline{clk} = 1$), the carry tree evaluates C1$\&$C2 together and C3$\&$C4 together.
+    \item \textbf{Sum Logic (\texttt{sum\_block}) \& Output Loads:} 6T transmission-gate multiplexers using both $C_i$ and internal complementary node $x_i = \overline{C_i}$ on MOSFET gates.
+    
+    \item \textbf{Output Load} This is followed by output DFFs driving the specified $W_p/W_n = 20\lambda/10\lambda$ load inverters.
+\end{itemize}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{|l|c|c|c|c|}
+\hline
+\textbf{Module} & \textbf{Topology} & \textbf{Instances} & \textbf{Per-Block} & \textbf{Total Count / Width} \\ \hline
+D Flip-Flop (\texttt{dff}) & 8T TG Master-Slave & 14 & 8T / $25\lambda$ & 112T / $350\lambda$ \\ \hline
+Propagate (\texttt{xor}) & 8T Buffered Pass-Gate XOR & 4 & 8T / $29\lambda$ & 32T / $116\lambda$ \\ \hline
+Generate (\texttt{and}) & 6T Static CMOS AND & 4 & 6T / $19\lambda$ & 24T / $76\lambda$ \\ \hline
+Carry Lookahead (\texttt{carry}) & 34T Footed MODL/EMODL & 1 & 34T / $271\lambda$ & 34T / $271\lambda$ \\ \hline
+Sum (\texttt{sum\_block}) & 6T Gate-Driven TG-Mux & 4 & 6T / $19\lambda$ & 24T / $76\lambda$ \\ \hline
+$C_0$ Inverter (\texttt{X5\_1}) & Static CMOS Inverter ($3\lambda / 5\lambda$) & 1 & 2T / $8\lambda$ & 2T / $8\lambda$ \\ \hline
+\textbf{Core CLA} & \textbf{ - } & \textbf{28} & --- & \textbf{228T / $897\lambda$} \\ \hline
+Output Loads (\texttt{Xl\_0..4}) & Static Inverter ($10\lambda / 20\lambda$) & 5 & 2T / $30\lambda$ & 10T / $150\lambda$ \\ \hline
+\textbf{Complete Circuit} & \textbf{Mixed Static + Dynamic} & \textbf{33} & --- & \textbf{238T / $1047\lambda$} \\ \hline
+\end{tabular}
+\caption{Block Breakdown and Transistor/Width Summary ($238\lambda$ total clocked width)}
+\end{table}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.99\textwidth]{figures/cla_4bit_block_diagram.png}
+    \caption{4-Bit Adder Block Diagram}
+\end{figure}
+
+% ---------------------- QUESTION 2 -------------------------- %
+\subsection*{Q2: Block Design Details}
+
+% 2.1 DFF
+\subsubsection*{2.1 D Flip-Flop}
+Each register bit uses an 8T Transmission-Gate Master-Slave DFF with given complementary clk:
+\begin{itemize}
+    \item When $clk = 0$ ($\overline{clk} = 1$), the master transmission gate ($M_1, M_2$) is ON and samples $D$ onto node $m$ (inverted to $qm$ by $X_1$), while the slave TG ($M_3, M_4$) is OFF so the previous output holds steady.
+    \item On the rising edge ($clk: 0 \to 1$), $M_1, M_2$ turn OFF to isolate $m$, while $M_3, M_4$ turn ON and pass $qm$ through output inverter $X_2$ ($W_n/W_p = 3\lambda/4\lambda$) to $Q$ with full rail-to-rail swing.
+\end{itemize}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.6\textwidth]{figures/dff_ckt.jpg}
+    \caption{DFF Schematic}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\begin{tabular}{|c|c|c|}
+\hline
+\textbf{Stage} & \textbf{Devices} & \textbf{Width ($L = 2\lambda$)} \\ \hline
+Master TG ($M_1$ pMOS / $M_2$ nMOS) & $clk$ / $\overline{clk}$ & $3\lambda$ / $3\lambda$ \\ \hline
+Master Inverter ($X_1$) & nMOS / pMOS & $3\lambda$ / $3\lambda$ \\ \hline
+Slave TG ($M_3$ pMOS / $M_4$ nMOS) & $\overline{clk}$ / $clk$ & $3\lambda$ / $3\lambda$ \\ \hline
+Output Inverter ($X_2$) & nMOS / pMOS & $3\lambda$ / $4\lambda$ \\ \hline
+\textbf{Total per DFF} & \textbf{8 Transistors} & \textbf{$25\lambda$ ($12\lambda$ clk load)} \\ \hline
+\end{tabular}
+\caption{D Flip-Flop Sizing}
+\end{table}
+
+\textbf{NGSpice Netlist (\texttt{dff.cir}):}
+\lstinputlisting{../dff.cir}
+
+% 2.2 XOR
+\subsubsection*{2.2 Propagate Block ($P_i = A_i \oplus B_i$)}
+The propagate gate is an 8T buffered pass-gate XOR consisting of input inverter $X_1$ ($B_i \to \overline{B_i}$), a 4-transistor pass-gate XNOR stage driving internal node $\texttt{x} = \overline{A_i \oplus B_i}$, and a restoring CMOS inverter $X_2$ ($\texttt{x} \to P_i$):
+\begin{itemize}
+    \item When $B_i = 0$ ($\overline{B_i} = 1$), $M_1$ and $M_3$ are OFF. For $A_i = 0$, $M_4$ (gated by $A_i$) pulls $\texttt{x}$ up to $\overline{B_i} = 1$. \\
+    For $A_i = 1$, $M_2$ (gated by $A_i$) pulls $\texttt{x}$ down to $B_i = 0$.
+    
+    \item When $B_i = 1$ ($\overline{B_i} = 0$), $M_1$ (gated by $B_i$) and $M_3$ (gated by $\overline{B_i}$) act as a full transmission gate passing $A_i$ directly onto $\texttt{x}$.
+    
+    \item Output inverter $X_2$ ($W_n/W_p = 4\lambda/7\lambda$) inverts $\texttt{x}$ to $P_i$, and drives full rail-to-rail levels without static leakage.
+\end{itemize}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.45\textwidth]{figures/propogate_ckt.jpg}
+    \caption{Propogate Block Schematic}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\begin{tabular}{|c|c|}
+\hline
+\textbf{Stage / Transistor} & \textbf{Width ($L = 2\lambda$)} \\ \hline
+Input Inverter $X_1$ ($B_i \to \overline{B_i}$, $W_n / W_p$) & $3\lambda$ / $3\lambda$ \\ \hline
+Pass-Gate XNOR Core ($M_1, M_2$ nMOS / $M_3, M_4$ pMOS) & $3\lambda$ / $3\lambda$ \\ \hline
+Restoring Output Inverter $X_2$ ($\texttt{xn} \to P_i$, $W_n / W_p$) & $4\lambda$ / $7\lambda$ \\ \hline
+\textbf{Total per XOR} & \textbf{8T / $29\lambda$} \\ \hline
+\end{tabular}
+\caption{Propagate Block Sizing}
+\end{table}
+
+\textbf{NGSpice Netlist (\texttt{xor.cir}):}
+\lstinputlisting{../xor.cir}
+
+% 2.3 AND
+\subsubsection*{2.3 Generate Block (\texttt{and.cir}, $G_i = A_i \cdot B_i$)}
+Implemented as 6T static CMOS AND gate (2-input NAND followed by an inverter $X_1$). \\
+Because $A_i$ and $B_i$ are launched on the rising clock edge while carry evaluation starts half a cycle later on the falling clock edge, $G_i$ settles well before domino evaluation begins without needing dynamic precharge transistors (no clock load).
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.48\textwidth]{figures/generate_ckt.jpg}
+    \caption{Generate Block Schematic}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\begin{tabular}{|c|c|}
+\hline
+\textbf{Transistor} & \textbf{Width ($L = 2\lambda$)} \\ \hline
+NAND2 Pull-Up pMOS ($M_1, M_2$) & $3\lambda$ \\ \hline
+NAND2 Series Pull-Down nMOS ($M_3, M_4$) & $3\lambda$ \\ \hline
+Output Inverter $X_1$ ($W_n / W_p$) & $3\lambda$ / $4\lambda$ \\ \hline
+\textbf{Total per AND} & \textbf{6T / $19\lambda$} \\ \hline
+\end{tabular}
+\caption{Generate Block Sizing}
+\end{table}
+
+\textbf{NGSpice Netlist (\texttt{and.cir}):}
+\lstinputlisting{../and.cir}
+
+% 2.4 CARRY
+\subsubsection*{2.4 Carry Lookahead Block (\texttt{carry.cir})}
+The carry block uses a 34T footed domino architecture split into two shared pull-down trees (clocked on port \texttt{clk} by global $\overline{clk}$):
+\begin{itemize}
+    \item \textbf{Tree A ($C_1, C_2$):} Evaluates $x_1 = \overline{C_1}$ through propagate path $M_2(P_0)$--$M_3(C_0)$ and generate branch $M_4(G_0)$, and shares $x_1$ into $x_2 = \overline{C_2}$ through bridge $M_7(P_1)$ alongside $M_6(G_1)$, gated by parallel footers $M_8, M_9$ ($w_{na} = 10\lambda$) at node $z_1$.
+    
+    \item \textbf{Tree B ($C_3, C_4$):} Evaluates $x_3 = \overline{C_3}$ across internal stack nodes $y_{3,1}, y_{3,2}, y_{3,1}$  \\
+    ($M_{17}(C_0), M_{16}(P_0), M_{14}(P_1), M_{11}(P_2)$, $w_{nb} = 14\lambda$) with tapered generate branches $M_{18}(G_0) = 7\lambda$, $M_{15}(G_1) = 5\lambda$, $M_{12}(G_2) = 4\lambda$, and bridges $x_3$ via $M_{21}(P_3)$ to $x_4 = \overline{C_4}$ alongside $M_{20}(G_3) = 3\lambda$, gated by parallel footers $M_{22}, M_{23}$ ($14\lambda$) at $z_2$. The clocked footers prevent DC leakage during precharge.
+    
+    \item \textbf{Precharge, Keepers \& Skewed Buffers:} Precharge pMOS widths are sized to match tree capacitance ($M_1, M_5 = 4\lambda$ on Tree A; $M_{10}, M_{19} = 7\lambda$ on Tree B) so $x_1$--$x_4$ precharge cleanly. Long-channel pMOS keepers ($M_{k1}$--$M_{k4}$, $W/L = 3\lambda/9\lambda$) prevent charge sharing on unselected dynamic nodes without slowing pull-down, and HI-skewed output inverters $X_1$--$X_4$ (\texttt{inv\_sk}, $W_n/W_p = 3\lambda/12\lambda$) sharpen rising carry edges.
+\end{itemize}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\textwidth]{figures/carry_1_ckt.jpg}
+    \caption{Carry C1$\&$C2 Block Schematic}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\textwidth]{figures/carry_2_ckt.jpg}
+    \caption{Carry C3$\&$C4 Block Schematic}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\begin{tabular}{|c|c|}
+\hline
+\textbf{Device Group} & \textbf{Sizing ($W / L$)} \\ \hline
+Precharge pMOS --- Tree A ($M_1, M_5$) / Tree B ($M_{10}, M_{19}$) & $4\lambda/2\lambda$ \;|\; $7\lambda/2\lambda$ \\ \hline
+Tree A Propagate, Bridge \& Footers ($M_2, M_3, M_7, M_8, M_9$) & $10\lambda / 2\lambda$ \\ \hline
+Tree B Propagate, Bridge \& Footers ($M_{11}, M_{14}, M_{16}, M_{17}, M_{21}, M_{22}, M_{23}$) & $14\lambda / 2\lambda$ \\ \hline
+Generate nMOS --- Tree A ($M_4$ / $M_6$) & $6\lambda/2\lambda$ \;|\; $4\lambda/2\lambda$ \\ \hline
+Generate nMOS --- Tree B ($M_{18}, M_{15}, M_{12}, M_{20}$) & $7\lambda, 5\lambda, 4\lambda, 3\lambda$ ($L=2\lambda$) \\ \hline
+Weak Keeper pMOS ($M_{k1}$--$M_{k4}$) & $3\lambda / 9\lambda$ \\ \hline
+HI-Skewed Output Inverters $X_1$--$X_4$ (\texttt{inv\_sk}, $W_n / W_p$) & $3\lambda / 12\lambda$ ($L=2\lambda$) \\ \hline
+\textbf{Total Carry Block} & \textbf{34T / $271\lambda$ ($70\lambda$ clk load)} \\ \hline
+\end{tabular}
+\caption{Carry Block Sizing}
+\end{table}
+
+\textbf{NGSpice Netlist (\texttt{carry.cir}):}
+\lstinputlisting{../carry.cir}
+
+% 2.5 SUM
+\subsubsection*{2.5 Sum Block ($S_i = P_i \oplus C_i$)}
+Each sum block uses a 6T transmission-gate multiplexer: internal inverter $X_1$ ($3\lambda/4\lambda$) generates $\overline{P_i}$, while complementary TGs ($M_1/M_2$ and $M_3/M_4$, $3\lambda$ each) select $P_i$ when $C_i = 0$ ($x_i = 1$) and $\overline{P_i}$ when $C_i = 1$ ($x_i = 0$). Connecting $C_i$ and $x_i$ ($x_0 = \overline{C_0}$ from \texttt{X5\_1}) exclusively to transistor gates avoids diffusion charge sharing with the dynamic carry nodes.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.48\textwidth]{figures/sum_ckt.jpg}
+    \caption{Sum Block Schematic}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\begin{tabular}{|c|c|}
+\hline
+\textbf{Transistor / Block} & \textbf{Width ($L = 2\lambda$)} \\ \hline
+Pass-Gate nMOS ($M_1, M_3$) / pMOS ($M_2, M_4$) & $3\lambda$ / $3\lambda$ \\ \hline
+Internal Inverter $X_1$ ($P_i \to \overline{P_i}$, $W_n / W_p$) & $3\lambda$ / $4\lambda$ \\ \hline
+\textbf{Total per Sum Block} & \textbf{6T / $19\lambda$} \\ \hline
+\end{tabular}
+\caption{Sum Block Sizing}
+\end{table}
+
+\textbf{NGSpice Netlist (\texttt{sum\_block.cir}):}
+\lstinputlisting{../sum_block.cir}
+
+% 2.6 INVERTER
+\subsubsection*{2.6 Inverter (\texttt{inv.cir})}
+The inverter library defines two 2T static CMOS subcircuits ($M_1$ nMOS, $M_2$ pMOS, $L = 2\lambda$) used throughout the datapath:
+\begin{itemize}
+    \item \textbf{Parameterized Inverter (\texttt{inv}):} Accepts \texttt{w\_n} and \texttt{w\_p} parameters and is reused across the $C_0 \to x_0$ inverter \texttt{X5\_1} ($3\lambda/5\lambda$), internal cell stages (\texttt{dff}, \texttt{xor}, \texttt{and}, \texttt{sum\_block}), and the $10\lambda/20\lambda$ output load inverters (\texttt{Xl\_0..Xl\_4}).
+    \item \textbf{HI-Skewed Inverter (\texttt{inv\_sk}):} Fixed $W_n/W_p = 3\lambda/12\lambda$ sizing ($15\lambda$ total) used at the four domino carry outputs ($X_1$--$X_4$ in \texttt{carry.cir}) to sharpen rising carry transitions.
+\end{itemize}
+
+\begin{table}[H]
+\centering
+\begin{tabular}{|c|c|}
+\hline
+\textbf{Inverter Instance / Variant} & \textbf{Width ($L = 2\lambda$)} \\ \hline
+$C_0 \to x_0$ Inverter \texttt{X5\_1} (\texttt{inv}, $W_n / W_p$) & $3\lambda$ / $5\lambda$ ($8\lambda$) \\ \hline
+HI-Skewed Carry Inverter (\texttt{inv\_sk}, $W_n / W_p$) & $3\lambda$ / $12\lambda$ ($15\lambda$) \\ \hline
+Output Load Inverters (\texttt{Xl\_0..Xl\_4}, \texttt{inv}, $W_n / W_p$) & $10\lambda$ / $20\lambda$ ($30\lambda$) \\ \hline
+\end{tabular}
+\caption{Inverter Sizing}
+\end{table}
+
+\textbf{NGSpice Netlist (\texttt{inv.cir}):}
+\lstinputlisting{../inv.cir}
+
+% ---------------------- QUESTION 3 -------------------------- %
+\subsection*{Q3: Block-Level NGSpice Functional Verification}
+Each subcircuit (\texttt{inv}, \texttt{and}, \texttt{xor}, \texttt{sum\_block}, \texttt{carry}, \texttt{dff}) was simulated standalone in NGSpice at $V_{DD} = 1.8$ V prior to top-level integration. 
+Every block produced exact rail-to-rail outputs ($V_{OL} = 0$ V, $V_{OH} = 1.8$ V) across all input combinations and precharge/evaluate phases.
+
+\begin{table}[H]
+\centering
+\footnotesize
+\begin{tabularx}{\textwidth}{|l|X|X|}
+\hline
+\textbf{Block} & \textbf{Test Condition} & \textbf{Simulated NGSpice Result} \\ \hline
+\texttt{inv} & Transient, $10$ fF load & $t_{pLH} = 56.82$ ps, $t_{pHL} = 50.40$ ps \\ \hline
+\texttt{and} & All $4$ states $(a,b)$ & $t_{pLH}(b) = 175.51$ ps \\ \hline
+\texttt{xor} & All $4$ states, $8$ fF load & $t_{pLH}(b) = 110.92$ ps, $t_{pHL}(a) = 93.96$ ps \\ \hline
+\texttt{sum\_block} & All $8$ $(p, c, \overline{c})$ states & $t_{pLH}(p) = 16.90$ ps \\ \hline
+\texttt{carry} & $9$ precharge / eval vectors & $C_1$--$C_4$ ($t_{C4} = 203.99$ ps) \\ \hline
+\texttt{dff} & Edge capture, $5$ fF load & $t_{pcq,LH} = 100.21$ ps, $t_{pcq,HL} = 101.95$ ps \\ \hline
+\end{tabularx}
+\caption{Standalone Block-Level Schematic Simulation Summary}
+\end{table}
+
+\begin{figure}[H]
+    \centering
+    \begin{subfigure}[b]{0.49\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{../Blocks/Propogate.png}
+        \caption{Propagate Block (\texttt{xor.cir})}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.49\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{../Blocks/Generate.png}
+        \caption{Generate Block (\texttt{and.cir})}
+    \end{subfigure}
+    \vspace{0.6em}
+    \begin{subfigure}[b]{0.55\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{../Blocks/d-flip-flop.png}
+        \caption{D Flip-Flop (\texttt{dff.cir})}
+    \end{subfigure}
+    \caption{Standalone Block-Level Transient Verification Waveforms}
+\end{figure}
+
+% ---------------------- QUESTION 4 -------------------------- %
+\subsection*{Q4: D Flip-Flop Characterization}
+The following delays were calculated via NGSpice ($5$ fF load): setup time ($t_{setup}$), hold time ($t_{hold}$), and clock-to-$Q$ propagation delay ($t_{pcq}$).
+\bigskip
+
+\textbf{Setup Time ($t_{su}$):} \\
+Setup time is defined as the minimum time required before the clk edge (positive rising edge here in this case) for the input to settle down so that it is properly sampled and the output is correctly set. So given a fixed clock edge, we change the delay in the rising of D input before clk rising edge and see when Q does not properly follow D. The minimum time when Q still follows D is the setup time. \\
+[1ex]
+Sweeping the $D$-to-$clk\uparrow$ arrival time identifies capture failure below $31$ ps pre-layout ($37$ ps on extracted \texttt{Magic/DFF/dff.spice}). Including a $5$ ps safety margin gives $t_{setup} = 36$ ps pre-layout and $42$ ps post-layout.
+
+\bigskip
+\textbf{Hold Time ($t_{hold}$):} \\
+Hold time is defined as the minimum time required after the active clock edge (the rising edge here) for the old input $D$ to stay stable so that it does not corrupt the bit currently being latched. Starting from $t_h = 0$ ps, we flip $D$ earlier and earlier (moving toward negative $t_h$ before $clk\uparrow$) and check during $clk = 1$ whether $Q$ still holds the old bit instead of leaking the new value through. The earliest time $D$ can change while $Q$ still holds properly is the hold time. \\
+    
+Because the master TG turns off immediately at the differential $clk\uparrow / \overline{clk}\downarrow$ transition, $t_{hold} = -29$ ps pre-layout and $-31$ ps post-layout (i.e., $D$ can even begin transitioning slightly before the $0.9$ V midpoint of $clk\uparrow$ without corrupting $Q$).
+    
+\bigskip
+\textbf{Clock-to-$Q$ Delay ($t_{pcq}$):} \\
+Clock-to-$Q$ delay is the propagation delay from the active rising clock edge to the output $Q$ changing to match the sampled input $D$. We change $D$ well before $clk\uparrow$ so $D$ is completely settled, and measure the time between the $50\%$ ($0.9$ V) crossing of $clk\uparrow$ and the $50\%$ ($0.9$ V) crossing of $Q$ for both $0 \to 1$ ($t_{pcq,LH}$) and $1 \to 0$ ($t_{pcq,HL}$) transitions, then average them. \\
+    
+This gives $t_{pcq,LH} = 100.21$ ps, $t_{pcq,HL} = 101.95$ ps, and $t_{pcq,\text{avg}} = 101.08$ ps pre-layout ($111.74$ ps, $116.71$ ps, and $114.23$ ps post-layout).
+
+\begin{table}[H]
+\centering
+\begin{tabular}{|l|c|c|}
+\hline
+\textbf{DFF Parameter} & \textbf{Pre-Layout (\texttt{dff.cir})} & \textbf{Post-Layout  (\texttt{dff.spice})} \\ \hline
+Setup time $t_{setup}$ (limit / $+5$ ps margin) & $31$ ps / $36$ ps & $37$ ps / $42$ ps \\ \hline
+Hold time $t_{hold}$ & $-29$ ps & $-31$ ps \\ \hline
+$t_{pcq,LH}$ / $t_{pcq,HL}$ & $100.21$ ps / $101.95$ ps & $111.74$ ps / $116.71$ ps \\ \hline
+$t_{pcq,\text{avg}}$ & $101.08$ ps & $114.23$ ps \\ \hline
+\end{tabular}
+\caption{D Flip-Flop Timing Characterization}
+\end{table}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.80\textwidth]{../dff-delays/t_pcq.png}
+    \caption{Post-Layout DFF Waveforms Showing $D$, $Q$, and $CLK$}
+\end{figure}
+
+\textbf{NGSpice Setup Time Sweep:}
+\lstinputlisting{../dff-delays/t_setup.cir}
+
+\textbf{NGSpice Hold Time Sweep:}
+\lstinputlisting{../dff-delays/t_hold.cir}
+
+\textbf{NGSpice Clock-to-Q Measurement:}
+\lstinputlisting{../dff-delays/t_pcq.cir}
+
+% ---------------------- QUESTION 5 -------------------------- %
+\subsection*{Q5: Magic Block Layouts and Post-Layout Extraction}
+Standard-cell layouts for \texttt{INV}, \texttt{AND}, \texttt{XOR}, \texttt{SUM}, \texttt{CARRY}, and \texttt{DFF} were designed in Magic using Euler-path stick diagrams to minimize diffusion breaks (and with that parasitic capacitances AS, AD, PS, PD), with horizontal \texttt{metal1} wiring and vertical \texttt{metal2} wiring. Every cell was extracted via \texttt{extract all; ext2spice -c cmin <name>.ext}.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.90\textwidth]{../StickDiagrams/01_generate_and.png}
+    \caption{\texttt{AND} Stick Diagram}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.90\textwidth]{../StickDiagrams/05_propagate_xor.png}
+    \caption{\texttt{XOR} Stick Diagram}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.90\textwidth]{../StickDiagrams/06_dff_tg_ms.png}
+    \caption{\texttt{DFF} Stick Diagram}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.90\textwidth]{../StickDiagrams/03_carry_gate1_c1c2.png}
+    \caption{\texttt{CARRY} (Tree A: $C_1, C_2$) Stick Diagram}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth]{../StickDiagrams/04_carry_gate2_c3c4.png}
+    \caption{\texttt{CARRY} (Tree B: $C_3, C_4$) Stick Diagram}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\footnotesize
+\begin{tabularx}{\textwidth}{|l|c|c|c|X|}
+\hline
+\textbf{Cell (\texttt{.mag})} & \textbf{BBox ($\lambda$)} & \textbf{Area ($\lambda^2$ / $\mu\text{m}^2$)} & \textbf{FETs / Caps} & \textbf{Schematic vs.\ Post-Layout Timing} \\ \hline
+\texttt{inv.mag} & $26 \times 63$ & $1,638$ / $13.27$ & 2 / 5 ($0.22$ fF) & $t_{pLH}/t_{pHL}$ ($10$ fF): $56.82 / 50.40 \to 57.70 / 51.23$ ps \\ \hline
+\texttt{and.mag} & $46 \times 51$ & $2,346$ / $19.00$ & 6 / 14 ($0.61$ fF) & $t_{pLH}(b)$: $175.51 \to 177.37$ ps \\ \hline
+\texttt{xor.mag} & $73 \times 72$ & $5,256$ / $42.57$ & 8 / 17 ($1.04$ fF) & $t_{pLH}(b)$: $110.92 \to 115.73$ ps, $t_{pHL}(a)$: $93.96 \to 96.16$ ps \\ \hline
+\texttt{sum\_block.mag} & $54 \times 87$ & $4,698$ / $38.05$ & 6 / 20 ($1.22$ fF) & $t_{pLH}(p)$: $16.90 \to 17.46$ ps \\ \hline
+\texttt{carry.mag} & $293 \times 171$ & $50,103$ / $405.83$ & 34 / 123 ($13.13$ fF) & $t_{C4}$: $203.99 \to 202.67$ ps \\ \hline
+\texttt{dff.mag} & $76 \times 89$ & $6,764$ / $54.79$ & 8 / 28 ($1.53$ fF) & $t_{pcq,LH}/t_{pcq,HL}$: $100.21 / 101.95 \to 111.74 / 116.71$ ps \\ \hline
+\end{tabularx}
+\caption{Magic Standard-Cell Footprints, Extracted Parasitics, and Post-Layout Timing}
+\end{table}
+
+\begin{figure}[H]
+    \centering
+    \begin{subfigure}[b]{0.44\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{figures/magic_and.png}
+        \caption{AND Magic Layout}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.48\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{figures/magic_xor.jpg}
+        \caption{XOR Magic Layout}
+    \end{subfigure}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \begin{subfigure}[b]{0.40\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{figures/magic_dff.png}
+        \caption{DFF Magic Layout}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.54\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{figures/magic_carry.jpg}
+        \caption{Carry Block Magic Layout}
+    \end{subfigure}
+    \caption{Magic Standard-Cell Layouts}
+\end{figure}
+
+% ---------------------- QUESTION 6 -------------------------- %
+\subsection*{Q6: Full-Circuit Pre-Layout Integration and Simulation}
+All $28$ core subcircuits and $5$ output load inverters ( $W_p/W_n = 20\lambda/10\lambda$) were integrated into \texttt{Q1.cir} and all possible combinations for A,B,and $C_in$ were verified:
+
+\begin{itemize}
+    \item \textbf{Worst-Case Delay Path Identification:} The CLA adder logic is split across the two half-cycles of the clk:
+    \begin{itemize}
+        \item \textit{$clk = 1$, Precharge \& Static Setup:} On $clk\uparrow$, input DFFs launch $A_i, B_i, C_0$, while static \texttt{xor} ($P_i$) and \texttt{and} ($G_i$) evaluate and settle before clk falls to 0. \\
+        Simultaneously, $\overline{clk} = 0$ turns off the domino footers ($z_1, z_2$) and turns on precharge, pulling dynamic nodes $x_1..x_4$ high ($C_1..C_4 = 0$).
+        
+        \item \textit{$clk = 0$, Carry Evaluation \& Sum Block:} Evaluation begins at falling $clk$. \\
+        Whenever any stage generates ($G_i = 1$), its single-transistor generate branch discharges the dynamic node immediately without waiting on lower bits. Therefore, the longest pull-down path occurs when \textbf{no bit generates ($G_{3:0} = 0000$) and every bit propagates ($P_{3:0} = 1111_2$)} while $C_0$ transitions $0 \to 1$ ($A = 1111, B = 0000, C_0: 0 \to 1$). \\
+        Under this input, $C_0$ must discharge sequentially through the full series nMOS chain in Tree B ($M_{17}(C_0) \to M_{16}(P_0) \to M_{14}(P_1) \to M_{11}(P_2) \to x_3 \to M_{21}(P_3) \to x_4$) and through skewed buffer $X_4$ to flip $C_4 = 0 \to 1$, while $C_1..C_3$ feed the \texttt{sum\_block} multiplexers to flip $S_0..S_3$.
+        
+        \item \textit{Measured Delays:} From the $50\%$ ($0.9$ V) falling edge of $clk$, carry delays are $C_1 = 123.54$, $C_2 = 180.84$, $C_3 = 174.44$, and \textbf{$C_4 = 247.56$ ps}, and sum delays are $S_1 = 167.25$, $S_2 = 219.92$, and $S_3 = 222.19$ ps, giving \textbf{$t_{pd,max} = 247.56$ ps}.
+    \end{itemize}
+
+    \item \textbf{Maximum Operating Frequency ($f_{max}$) Calculation:} Since the domino carry block only evaluates strictly in the \textbf{low clock half-cycle} ($\overline{clk} = 1$, width $T_{clk}/2$), the outputs ($C_4, S_{0..3}$) must settle at least $t_{setup}$ before the next rising clk edge for the output DFFs to sample reliably:
+    \[
+    \frac{T_{clk}}{2} \ge t_{pd,max} + t_{setup}
+    \quad\Longrightarrow\quad
+    T_{min,\text{domino}} = 2\,(t_{pd,max} + t_{setup}),
+    \qquad
+    f_{max,\text{domino}} = \frac{1}{T_{min,\text{domino}}}
+    \]
+    Using $t_{pd,max} = 247.56$ ps and $t_{setup} = 36$ ps ($31$ ps capture limit $+ 5$ ps margin) gives $T_{min,\text{domino}} = 2\,(247.56 + 36) = 567.12$ ps and \textbf{$f_{max,\text{domino}} = 1.7633$ GHz}. \\
+    
+    Sweeping $T_{clk}$ across the full clocked circuit via \texttt{tb\_fmax\_sweep.cir} so that all $512/512$ input combinations pass functionally and rail-to-rail succeeds down to $T_{min} = 590.0$ ps, yielding \textbf{$f_{max} = \frac{1}{590.0\text{ ps}} = 1.6949$ GHz}.
+\end{itemize}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.85\textwidth]{../q1.png}
+    \caption{Pre-Layout Transient Waveform at $f_{max}$}
+\end{figure}
+
+\textbf{4-Bit CLA Subcircuit (\texttt{adder\_4bit.cir}):}
+\lstinputlisting{../adder_4bit.cir}
+
+\textbf{Worst-Case Delay Testbench (\texttt{tb\_worst\_case.cir}):}
+\lstinputlisting{../tb_worst_case.cir}
+
+\textbf{Exhaustive 512-Vector $f_{max}$ Sweep (\texttt{tb\_fmax\_sweep.cir}):}
+\lstinputlisting{../tb_fmax_sweep.cir}
+
+% ---------------------- QUESTION 7 -------------------------- %
+\subsection*{Q7: Complete Circuit Floorplan and Regular Pitches (\texttt{adder\_2.mag})}
+The complete circuit is laid in magic (adder\_2.mag) using 3 metals layers:
+\[
+\text{Die Area} = 571\lambda \times 432\lambda = 246{,}672\lambda^2 = 1{,}998.04\ \mu\text{m}^2 \quad (51.39\ \mu\text{m} \times 38.88\ \mu\text{m})
+\]
+The floorplan is organized around a top-to-bottom dataflow with the carry block in the middle. Because \texttt{CARRY} has the highest fan-in ($C_0$, $P_{0..3}$, $G_{0..3}$) and drives the critical carry nodes ($C_{1..4}$, $x_{1..3}$), placing it at the core of the die minimizes wire length and parasitic capacitance along the critical path. \\
+[1ex]
+Along the top edge, input registers \texttt{DFF\_A0, B0, A1, B1} sit directly beside the bit-sliced \texttt{XOR0..XOR3} cells so clocked bits route horizontally into the propagate stage(xor block) and $P_{0..3}$ drop straight down into \texttt{CARRY} and the sum logic. The remaining input registers (\texttt{DFF\_A2, B2, A3, B3}) and generate gates (\texttt{AND0..AND3}) are place to the right of \texttt{CARRY}, keeping $G_{0..3}$ routes short while packing cleanly into the space beside the tall carry block for area optimizations. \\
+[1ex]
+Directly beneath \texttt{CARRY}, \texttt{DFF\_C0} and its inverter \texttt{INV\_X0} sit on the left so $C_0$ and $x_0$ feed both the carry tree and \texttt{SUM0} with minimal routing, followed across the row by \texttt{SUM0..SUM3} under the carry outputs. Finally, the output registers (\texttt{DFF\_S0..DFF\_S3}, \texttt{DFF\_COUT}) form the bottom row directly underneath the sum and carry outputs, with each $20\lambda/10\lambda$ load inverter (\texttt{INV\_LS0..LCOUT}) abutted immediately beside its corresponding DFF. Vertical M1 \texttt{GND} and \texttt{VDD} wires provide  power across the blocks, while the clock enters on the middle-left side.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.70\textwidth]{figures/adder2_floorplan.png}
+    \caption{Physical Floorplan of magic layout}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.75\textwidth]{figures/magic_adder_2.png}
+    \caption{Magic Layout of the Complete 4-bit CLA (adder\_2.mag)}
+\end{figure}
+
+% ---------------------- QUESTION 8 -------------------------- %
+\subsection*{Q8: Complete Chip Layout, Extraction, and Pre- vs.\ Post-Layout Comparison}
+Verification of \texttt{Magic/adder\_2.mag} and extracted \texttt{Magic/adder\_2.spice} gave:
+\begin{itemize}
+    \item \textbf{DRC \& LVS:} $0$ DRC errors; $100\%$ exact LVS match across all $238$ MOSFETs ($114$ pMOS, $124$ nMOS), $121$ nets, and $18$ top-level ports.
+    \item \textbf{Parasitic Extraction:} $854$ extracted capacitors ($765$ nonzero) totaling $60.34$ fF.
+    \item \textbf{Functional Verification:} All $512/512$ exhaustive input combinations ($C_0 = 0, 1$) pass rail-to-rail at the loaded outputs.
+\end{itemize}
+
+\begin{table}[H]
+\centering
+\footnotesize
+\begin{tabularx}{\textwidth}{|X|c|c|c|}
+\hline
+\textbf{Metric ($V_{DD} = 1.8$)} & \textbf{Pre-Layout} & \textbf{Post-Layout (\texttt{adder\_2})} & \textbf{Difference} \\ \hline
+Functional Verification & $512/512$ & $512/512$ ($0$ DRC, LVS) & Exact Match \\ \hline
+MOSFETs / Extracted Capacitance & $7.0$ fF dyn.\ & $60.34$ fF & $+53.34$ fF PEX \\ \hline
+Input $C_0$ Launch DFF ($t_{pcq}$) & $120.31$ ps & $153.36$ ps & $+33.05$ ps \\ \hline
+Output DFF $t_{pcq}$ ($S_3$ / $C_{out}$) & $106.09 / 115.58$ ps & $131.11 / 129.17$ ps & $+25.02 / +13.59$ ps \\ \hline
+ATQ Carry ($C_1, C_2, C_3$) & $123.54 / 180.84 / 174.44$ ps & $127.95 / 187.89 / 188.10$ ps & $+4.4 / +7.1 / +13.7$ ps \\ \hline
+ATQ Sum ($S_1, S_2, S_3$) & $167.25 / 219.92 / 222.19$ ps & $186.27 / 242.38 / 251.21$ ps & $+19.0 / +22.5 / +29.0$ ps \\ \hline
+\textbf{ATQ Critical Delay $t_{pd,max}$ ($C_4$)} & \textbf{$247.56$ ps} & \textbf{$254.04$ ps} & \textbf{$+6.48$ ps ($+2.6\%$)} \\ \hline
+Domino ATQ $f_{max}$ ($+5$ ps $t_{su}$ margin) & $1.7633$ GHz ($36$ ps) & $1.6890$ GHz ($42$ ps) & $-4.2\%$ \\ \hline
+\textbf{Verified Closed-Loop $f_{max}$} & \textbf{$1.6949$ GHz ($590$ ps)} & \textbf{$1.5152$ GHz ($660$ ps)} & \textbf{$-10.6\%$} \\ \hline
+\textbf{Total Power at $f_{max}$ ($C_0=0$)} & \textbf{$593.97\ \mu$W} & \textbf{$603.93\ \mu$W} & \textbf{$+1.7\%$} \\ \hline
+Total Power at $f_{max}$ ($C_0=1$) & $759.10\ \mu$W & $766.98\ \mu$W & $+1.0\%$ \\ \hline
+\textbf{$\text{PDP}_{tot}$ at $f_{max}$ ($C_0=0$)} & \textbf{$146.94$ fJ} & \textbf{$153.42$ fJ} & \textbf{$+4.4\%$} \\ \hline
+\end{tabularx}
+\caption{Pre-Layout vs.\ Post-Layout Specifications}
+\end{table}
+
+% ---------------------- QUESTION 9 -------------------------- %
+\subsection*{Q9: Post-Layout Critical Path Delay}
+Under the worst-case carry-ripple transition ($A = 1111_2, B = 0000_2, C_0: 0 \to 1$), $P = 1111_2$ and $G = 0000_2$ are active so $C_0$ propagates through every lookahead stage, flipping $S = 1111_2 \to 0000_2$ and $C_4 = 0 \to 1$. \\
+Measuring from $50\%$ falling $clk$ on, we get the following delays (also stated above and in previous parts):
+\begin{itemize}
+    \item \textbf{Carry nodes:} $C_1 = 127.95$ ps, $C_2 = 187.89$ ps, $C_3 = 188.10$ ps, and \textbf{$C_4 = 254.04$ ps}.
+    \item \textbf{Sum nodes (pre-latch):} $S_1 = 186.27$ ps, $S_2 = 242.38$ ps, and $S_3 = 251.21$ ps.
+    \item \textbf{Critical Path Delay:} \textbf{$t_{pd,max} = 254.04$ ps} (rising $C_4$ transition). Across all $512$ exhaustive input vectors, the worst internal evaluation delay is $267.50$ ps ($C_0 = 0$) and $277.43$ ps ($C_0 = 1$).
+\end{itemize}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.75\textwidth]{figures/q9_pex_critical_path.png}
+    \caption{Post-Layout ATQ Critical Path Delay ($A=1111, B=0000, C_0:0\to 1$)}
+\end{figure}
+
+% ---------------------- QUESTION 10 ------------------------- %
+\subsection*{Q10: Post-Layout Maximum Operating Frequency ($f_{max}$)}
+Evaluating $f_{max}$ under both the analytical timing equations and closed-loop post-layout simulation:
+\begin{enumerate}
+    \item \textbf{Conventional Static Formula:} Using $f_{max} = \frac{1}{t_{pd,max} + t_{setup} + t_{hold}}$ with $t_{pd,max} = 254.04$ ps, $t_{setup} = 37$ ps, and $t_{hold} = -31$ ps gives $3.8456$ GHz ($3.3779$ GHz with $t_{setup} = 42$ ps and $t_{hold}$ clamped to $0$ ps). This applies only to full-period static logic and does not account for the domino precharge half-cycle.
+    \item \textbf{Domino Half-Cycle Formula:} Because carry evaluation occurs strictly during the low clock half-period ($\overline{clk} = 1$, duration $T_{clk}/2$), evaluation plus output DFF setup ($t_{setup} = 42$ ps) must fit in $T_{clk}/2$:
+    \[
+    T_{min,\text{domino}} = 2\,(t_{pd,max} + t_{setup}) = 2\,(254.04 + 42)\ \text{ps} = 592.08\ \text{ps}
+    \quad\Longrightarrow\quad
+    f_{max,\text{domino}} = 1.6890\ \text{GHz}
+    \]
+    ($1.7180$ GHz using the bare $37$ ps setup limit, or $1.5653$ GHz using the $512$-vector worst internal delay $277.43$ ps).
+    \item \textbf{Actual Closed-Loop Maximum Frequency ($f_{max}$):} Sweeping $T_{clk}$ directly on extracted spice file via \texttt{tb\_fmax\_sweep.cir} and checking if all the voltages properly switch 
+    so that all the blocks pass across every 512 input combination gives:
+    \[
+    T_{min} = 660.0\ \text{ps}
+    \quad\Longrightarrow\quad
+    \boxed{f_{max} = \frac{1}{660.0\ \text{ps}} = 1.5152\ \text{GHz}}
+    \]
+    (all vectors pass at $660$ ps; fails at $650$ ps; pre-layout $f_{max} = 1.6949$ GHz at $590$ ps).
+\end{enumerate}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.75\textwidth]{figures/q10_pex_fmax.png}
+    \caption{Post-Layout Verified $f_{max} = 1.5152$ GHz ($T_{clk} = 660$ ps) Waveform}
+\end{figure}
+
+% ---------------------- QUESTION 11 ------------------------- %
+\subsection*{Q11: Post-Layout Power Analysis and PDP}
+Average dynamic power of \texttt{Magic/adder\_2.spice} is measured via transient current integration across the full $256$-vector $(A, B)$ sweep (for both $C_0 = 0$ and $C_0 = 1$) directly at the verified operating frequency $f_{max} = 1.5152$ GHz ($T_{clk} = 660$ ps), excluding the initial start-up cycle so steady-state switching is averaged across all transitions:
+\begin{itemize}
+    \item \textbf{Average Supply Power ($P_{avg}$):} Computed by integrating the $1.8$ V supply current over the steady-state sweep duration $T = t_2 - t_1$ using \texttt{meas tran i\_avg AVG i(vdd)}:
+    \[
+    P_{avg} = \frac{V_{DD}}{T}\int_{t_1}^{t_2} \big|i_{VDD}(t)\big|\,dt
+    \]
+    \item \textbf{Differential Clock Power ($P_{clk}$):} Because \texttt{VClk} and \texttt{VClk\_} directly drive the $14$ DFF transmission-gate clocks and domino precharge/footer gates, their average delivered power over the same window $T$ is included:
+    \[
+    P_{clk} = \frac{1}{T}\int_{t_1}^{t_2} -\big(v(clk)\,i(V_{Clk}) + v(\overline{clk})\,i(V_{Clk\_})\big)\,dt
+    \]
+    \item \textbf{Total Power and Power-Delay Product ($\text{PDP}$):} Combining both with the post-layout worst-case delay $t_{pd,max} = 254.04$ ps:
+    \[
+    P_{tot} = P_{avg} + P_{clk}, \qquad \text{PDP} = P_{tot} \times t_{pd,max}
+    \]
+\end{itemize}
+
+\textbf{Power and PDP Measurement Snippet (from \texttt{Q1.cir}, scaled to $T_{clk} = 660$ ps for $f_{max}$):}
+\lstinputlisting[firstline=35,lastline=44]{../Q1.cir}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\textwidth}{|X|c|c|}
+\hline
+\textbf{Post-Layout Metric ($V_{DD}=1.8$ V)} & \textbf{$C_0 = 0$} & \textbf{$C_0 = 1$} \\ \hline
+\multicolumn{3}{|l|}{Measured at $f_{max} = 1.5152$ GHz } \\ \hline
+Supply power $P_{VDD}$ / Differential clock power $P_{clk}$ & $586.53 / 17.40\ \mu$W & $747.05 / 19.93\ \mu$W \\ \hline
+\textbf{Total average dynamic power ($P_{tot} = P_{VDD} + P_{clk}$)} & \textbf{$603.93\ \mu$W} & \textbf{$766.98\ \mu$W} \\ \hline
+$\text{PDP}_{tot}$ ($P_{tot} \times 254.04$ ps) & $153.42$ fJ & $194.84$ fJ \\ \hline
+\end{tabularx}
+\caption{Post-Layout Power Dissipation and PDP}
+\end{table}
+
+Pre-layout subcircuit supply breakdown at $1.6949$ GHz ($P_{VDD} = 579.66\ \mu$W, $C_0 = 0$) attributes $207.28\ \mu$W ($35.8\%$) to \texttt{carry}, $177.94\ \mu$W ($30.7\%$) to the $14$ \texttt{dff}s, $110.08\ \mu$W ($19.0\%$) to the $4$ buffered \texttt{xor}s, $37.97\ \mu$W ($6.6\%$) to the $5$ fixed output load inverters, $27.14\ \mu$W ($4.7\%$) to \texttt{sum\_block + X5\_1}, and $19.23\ \mu$W ($3.3\%$) to \texttt{and}.
+
+\subsubsection*{Post-Layout Undervolting ($V_{DD} = 1.7$ V)}
+\textbf{Why Undervolt:} Dynamic power scales quadratically with $V_{DD}$, whereas propagation delay degrades only moderately as long as $V_{DD}$ remains well above the transistor threshold voltage ($V_{DD} \gg V_{th} \approx 0.42$--$0.45$ V). Stepping $V_{DD}$ down slightly from $1.8$ V to $1.7$ V (\texttt{undervolt.cir}) reduces energy per cycle by $\approx 11.7\%$ (active power by $19.1\%$) with a $\approx 126$ MHz $f_{max}$ reduction, yielding a net reduction in both active power and PDP. \\
+[1ex]
+Running the adder at $V_{DD} = 1.7$ V gives $T_{min} = 720$ ps (\textbf{$f_{max} = 1.3889$ GHz}) with worst-case delay $t_{pd,max} = 271.63$ ps:
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\textwidth}{|X|c|c|c|}
+\hline
+\textbf{Post-Layout Metric at $f_{max}$} & \textbf{$V_{DD} = 1.8$ V ($660$ ps)} & \textbf{$V_{DD} = 1.7$ V ($720$ ps)} & \textbf{Change} \\ \hline
+Verified $f_{max}$ ($512/512$ vectors) & $1.5152$ GHz & $1.3889$ GHz & $-8.3\%$ \\ \hline
+$C_0 = 0$: $P_{VDD}$ / $P_{clk}$ / \textbf{$P_{tot}$} & $586.53 / 17.40$ / \textbf{$603.93\ \mu$W} & $474.41 / 14.48$ / \textbf{$488.88\ \mu$W} & \textbf{$-19.1\%$} \\ \hline
+$C_0 = 0$: $\text{PDP}_{tot}$ & $153.42$ fJ & $132.79$ fJ & $-13.4\%$ \\ \hline
+$C_0 = 1$: $P_{VDD}$ / $P_{clk}$ / \textbf{$P_{tot}$} & $747.05 / 19.93$ / \textbf{$766.98\ \mu$W} & $603.99 / 16.57$ / \textbf{$620.56\ \mu$W} & \textbf{$-19.1\%$} \\ \hline
+$C_0 = 1$: $\text{PDP}_{tot}$ & $194.84$ fJ & $168.56$ fJ & $-13.5\%$ \\ \hline
+\end{tabularx}
+\caption{Post-Layout Undervolting}
+\end{table}
+
+\newpage
+% ============================================================ %
+%                          PART II                             %
+% ============================================================ %
+\section*{Part-II: SIMD-Reconfigurable 8-bit Adder Design}
+
+% ---------------------- QUESTION 1 -------------------------- %
+\subsection*{Q1: Architecture (Netlist \& Layout)}
+The 8-bit SIMD-reconfigurable CLA (\texttt{Q2/adder\_8bit.cir}, \texttt{Magic/adder\_8bit.mag}) is constructed by placing two 4-bit CLA blocks side-by-side horizontally---\texttt{CLA\_0} for bits $[3:0]$ on the left and \texttt{CLA\_1} for bits $[7:4]$ on the right---with an carry block logic in the middle for the 2nd adder:
+\begin{itemize}
+    \item \textbf{Block Layout:} The unused $C_0$ input flip-flop \texttt{DFF\_C0} is omitted; instead, \texttt{CLA\_1}'s carry-in node \texttt{c\_in1} is driven by a carry\_gate block.
+    
+    \item \textbf{Control Gating Path:} An input register \texttt{DFF\_SIMD} latches the control input \texttt{simd\_mode\_} on the rising clock edge. During domino evaluation ($\overline{clk} = 1$), \texttt{carry\_gate} computes $C_{\text{in},1} = C_{4,0} \cdot \overline{\text{SIMD\_MODE}}$. Setting $\text{SIMD\_MODE} = 0$ configures unified $8$-bit addition; setting $\text{SIMD\_MODE} = 1$ forces $C_{\text{in},1} = 0$, splitting the datapath into two independent $4$-bit SIMD lanes.
+    
+    \item \textbf{Layout:} The magic layout has dimensions $1{,}249\lambda \times 432\lambda$ ($ 4370.50\,\mu\text{m}^2$). \\
+    Aligning \texttt{CLA\_0} and \texttt{CLA\_1} horizontally lets \texttt{c4\_0 -> carry\_gate -> c\_in1} run directly right along, while \texttt{gnd} bridges along bottom \texttt{M1} and \texttt{clk}, $\overline{clk}$, \texttt{vdd} bridge across free \texttt{M3} tracks.
+\end{itemize}
+
+\begin{table}[H]
+\centering
+\footnotesize
+\begin{tabularx}{\textwidth}{|X|c|c|}
+\hline
+\textbf{Metric} & \textbf{Non-Gated Reference (Q4)} & \textbf{SIMD (\texttt{adder\_8bit})} \\ \hline
+Transistor Count / Top-Level Ports & $468$ FETs / $31$ ports & $484$ FETs ($+16$T) / $32$ ports \\ \hline
+Die BBox ($\lambda$ / $\mu\text{m}^2$) & $1{,}146 \times 432\lambda$ ($4{,}010.08\,\mu\text{m}^2$) & $1{,}249 \times 432\lambda$ ($4{,}370.50\,\mu\text{m}^2$) \\ \hline
+Magic DRC / LVS & $0$ DRC / $100\%$ ($233$ nets) & $0$ DRC / $100\%$ ($242$ nets) \\ \hline
+Extracted PEX Capacitors / Total $C_{\text{PEX}}$ & $1{,}524$ nz ($1{,}697$ tot.) / $122.36$ fF & $1{,}564$ nz ($1{,}741$ tot.) / $123.11$ fF \\ \hline
+\end{tabularx}
+\caption{Layout Summary for the 8-bit SIMD CLA}
+\end{table}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth]{figures/adder8_simd_floorplan.png}
+    \caption{Floorplan of 8 Bit SIMD Adder ($1{,}249 \times 432\lambda = 4{,}370.50\,\mu\text{m}^2$)}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth]{figures/magic_adder_8bit.jpg}
+    \caption{Magic Layout (\texttt{Magic/adder\_8bit.mag})}
+\end{figure}
+
+\textbf{Top-Level 8-bit SIMD Netlist (\texttt{Q2/adder\_8bit.cir}):}
+\lstinputlisting{../Q2/adder_8bit.cir}
+
+% ---------------------- QUESTION 2 -------------------------- %
+\subsection*{Q2: Carry-Gating Cell Design (\texttt{Q2/carry\_gate.cir} \& \texttt{Magic/CARRY\_GATE})}
+Between \texttt{CLA\_0} and \texttt{CLA\_1}, \texttt{carry\_gate} is a static CMOS AND with an inverter to get $\overline{simd\_mode}$, followed by a high skew interter to get $C_{in\_1}$ implementing:
+\[
+C_{\text{in},1} = C_{4,0} \cdot \overline{\text{SIMD\_MODE}}
+\]
+Because \texttt{simd\_mode} is latched at $clk\uparrow$ before domino evaluation begins, \texttt{simd\_mode\_} settles early while only \texttt{c\_in} ($C_{4,0}$) is timing-critical during $\overline{clk} = 1$:
+\begin{itemize}
+    \item \textbf{Dual 4-bit ($\text{SIMD\_MODE} = 1$):} Inverter \texttt{X1}  pulls \texttt{simd\_mode} low, turning $M_1$ ON and bottom nMOS $M_4$ OFF. Internal node \texttt{n\_bar} is fixed at high, so $C_{in,1}$ is fixed at 0.
+    
+    \item \textbf{Single 8-bit ($\text{SIMD\_MODE} = 0$):} \texttt{X1} drives \texttt{simd\_mode} high early, turning $M_1$ OFF and $M_4$ ON so yn is pullsed down to gnd before carry arrival. \\
+    Placing late-arriving \texttt{c\_in} on the top nMOS $M_3$ (closest to \texttt{n\_bar}) lets $M_3$ pull \texttt{n\_bar} low faster and $C_{in,1}$ rises $0 \to 1$.
+    
+    \item \textbf{HI-Skewed Output Driver:} \texttt{X\_out} inverts \texttt{n\_bar} to \texttt{c\_out} with full rail-to-rail swing and accelerates the critical rising $0 \to 1$ $C_{\text{in},1}$ transition into \texttt{CLA\_1} to the carry block.
+\end{itemize}
+
+\begin{table}[H]
+\centering
+\footnotesize
+\begin{tabular}{|l|c|c|}
+\hline
+\textbf{ Transistor / Block } & \textbf{ Count / Width ($L = 2\lambda$)} & \textbf{Post-Layout Verification} \\ \hline
+Mode Inverter \texttt{X1} ($W_n/W_p$) & $3\lambda / 4\lambda$ & $0$ DRC errors \\ \hline
+NAND2 pMOS ($M_1, M_2$) / Series nMOS ($M_3, M_4$) & $4\lambda, 4\lambda$ / $6\lambda, 6\lambda$ & $92 \times 63\lambda$ ($46.95\,\mu\text{m}^2$) Area \\ \hline
+HI-Skewed Buffer \texttt{X\_out} ($W_n/W_p$) & $6\lambda / 12\lambda$ & LVS: no errors \\ \hline
+Total Cell Size / Extracted PEX Caps & \textbf{8T / $45\lambda$} & $14$ nz caps ($0.56$ fF) \\ \hline
+\end{tabular}
+\caption{Carry-Gating Cell Sizing and Post-Layout (\texttt{carry\_gate.spice}) Verification}
+\end{table}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.68\textwidth]{figures/magic_carry_gate.jpg}
+    \caption{Magic Layout of the 8T Carry-Gating Cell (\texttt{Magic/CARRY\_GATE/carry\_gate.mag}, $92 \times 63\lambda$, $0$ DRC)}
+\end{figure}
+
+\textbf{NGSpice Netlist (\texttt{Q2/carry\_gate.cir}):}
+\lstinputlisting{../Q2/carry_gate.cir}
+
+% ---------------------- QUESTION 3 -------------------------- %
+\subsection*{Q3: Post-Layout Simulation in Dual 4-bit and 8-bit Modes}
+Post-layout PEX transient verification was carried out using \texttt{Q2/tb\_8bit\_simd.cir} with $V_{DD} = 1.8$ V, $25$ ps clock/input edges across both operating modes ('SIMD\_MODE': $0 \to 1$ and $1 \to 0$). All test vectors produced full rail-to-rail swings ($V_{OL} < 0.15$ V, $V_{OH} > 1.65$ V) at all $10$ loaded output pins (\texttt{l\_s0..l\_s7}, \texttt{l\_cout0}, \texttt{l\_cout1}):
+
+\begin{table}[H]
+\centering
+\footnotesize
+\begin{tabularx}{\textwidth}{|c|c|c|c|X|}
+\hline
+\textbf{Mode} & \textbf{Operands $(A, B, C_{\text{in},0})$} & \textbf{Expected $(S, C_{\text{out},0}, C_{\text{out},1})$} & \textbf{Gated $c_{in1}$} & \textbf{Significance} \\ \hline
+$0$ (8-bit) & \texttt{0xFF + 0x00 + 1} & \texttt{0x00}, $C_0=1, C_1=1$ & $1$ ($1.80$ V) & Full 8-bit ATQ carry ripple \\ \hline
+$0$ (8-bit) & \texttt{0x59 + 0x28 + 0} & \texttt{0x81}, $C_0=1, C_1=0$ & $1$ ($1.80$ V) & Inter-nibble carry increments $S_4$ \\ \hline
+$1$ (Dual 4b) & \texttt{0xFF + 0x00 + 1} & \texttt{0xF0}, $C_0=1, C_1=0$ & \textbf{$0$ ($0.00$ V)} & $0\to 1$ switch; $c_{4,0}=1$ blocked \\ \hline
+$1$ (Dual 4b) & \texttt{0x2F + 0x31 + 0} & \texttt{0x50}, $C_0=1, C_1=0$ & \textbf{$0$ ($0.00$ V)} & Independent lane addition \\ \hline
+$1$ (Dual 4b) & \texttt{0xC6 + 0xA5 + 1} & \texttt{0x6C}, $C_0=0, C_1=1$ & \textbf{$0$ ($0.00$ V)} & Upper lane generates $C_8=1$ \\ \hline
+$0$ (8-bit) & \texttt{0xBD + 0x47 + 1} & \texttt{0x05}, $C_0=1, C_1=1$ & $1$ ($1.80$ V) & Dynamic $1\to 0$ mode recovery \\ \hline
+\end{tabularx}
+\caption{Post-Layout (\texttt{Magic/adder\_8bit.spice}) Functional Verification in 8-bit and Dual 4-bit Modes}
+\end{table}
+
+\textbf{Delay Calculations:}
+\begin{itemize}
+    \item \textbf{8-bit Mode ($\text{SIMD\_MODE} = 0$):} \\
+    Evaluating \texttt{CLA\_0} ($267.70$ ps), \texttt{carry\_gate} ($130.39$ ps), and \texttt{CLA\_1} sequentially within a single evaluation half-cycle yields worst-case ATQ delay $t_{pd} = 650.89$ ps ($C_8$) and verified closed-loop $f_{\max} = 0.7042$ GHz ($T_{\min} = 1{,}420$ ps).
+    
+    \item \textbf{Dual 4-bit Mode ($\text{SIMD\_MODE} = 1$):} \\
+    Decoupling the two lanes lets both 4-bit CLAs evaluate in parallel, reducing worst-case lane delay to $t_{pd} = 266.30$ ps ($c_{4,0}$, with $S_3 = 248.63$ ps) and raising verified $f_{\max}$ to $1.4085$ GHz ($T_{\min} = 710$ ps, $2.00\times$ higher clock frequency).
+\end{itemize}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.86\textwidth]{figures/q3_modes.png}
+    \caption{Post-Layout PEX Transient Waveforms Demonstrating Mode 0 (Carry Pass) and Mode 1 (Carry Block)}
+\end{figure}
+
+\textbf{8-bit SIMD Verification Testbench (\texttt{Q2/tb\_8bit\_simd.cir}):}
+\lstinputlisting{../Q2/tb_8bit_simd.cir}
+
+% ---------------------- QUESTION 4 -------------------------- %
+\subsection*{Q4: Delay Penalty, Power Penalty, and EDP Overhead Analysis}
+To isolate the overhead of reconfigurability, post-layout \texttt{Magic/adder\_8bit.spice} is compared against a non-gated version (\texttt{Magic/adder\_8bit\_no\_simd.spice}), evaluated using \texttt{Q2/tb\_worst\_case\_8bit.cir}, \texttt{Q2/tb\_fmax\_sweep\_8bit.cir}, and \texttt{Q2/tb\_power\_8bit.cir}:
+\[
+\Delta t_{pd} = t_{pd,\text{simd}} - t_{pd,\text{base}}, \qquad
+\Delta P_{\text{avg}} = P_{\text{avg},\text{simd}} - P_{\text{avg},\text{base}}, \qquad
+\text{EDP} = P_{\text{avg}} \cdot t_{pd}^{2}
+\]
+Delay is measured from $50\%$ falling $clk$ under the worst-case carry-ripple transition ($A = \texttt{0xFF}, B = \texttt{0x00}, C_{\text{in},0}: 0 \to 1$). Average power is ($P_{\text{avg}} = P_{VDD} + P_{clk}$). Calculations are made at the 8-bit operating frequency $f_{\max} = 0.7042$ GHz ($T_{clk} = 1{,}420$ ps):
+
+\begin{table}[H]
+\centering
+\footnotesize
+\begin{tabularx}{\textwidth}{|X|c|c|c|}
+\hline
+\textbf{Post-Layout Metric ($V_{DD} = 1.8$ V, PEX)} & \textbf{Baseline 8-bit} & \textbf{SIMD Mode 0} & \textbf{ Change} \\ \hline
+Intermediate Carry $t_{c4,0}$ / $t_{c_{in1}}$ & $303.02$ / $303.02$ ps & $267.70$ / $398.09$ ps & $-35.32$ / $+95.07$ ps \\ \hline
+Worst-Case Sum Pre-Latch Delay ($S_7$) & $557.72$ ps & $647.86$ ps & $+90.14$ ps ($+16.16\%$) \\ \hline
+\textbf{Critical Carry Delay $t_{pd}$ ($C_8$)} & \textbf{$564.04$ ps} & \textbf{$650.89$ ps} & \textbf{$+86.85$ ps ($+15.40\%$)} \\ \hline
+Verified Closed-Loop $f_{\max}$ ($T_{\min}$) & $0.7937$ GHz ($1{,}260$ ps) & $0.7042$ GHz ($1{,}420$ ps) & $-11.27\%$ ($+160$ ps) \\ \hline
+10-Cycle $P_{VDD} / P_{clk}$ at $0.7042$ GHz & $871.30 / 13.04\ \mu$W & $892.71 / 13.18\ \mu$W & $+21.41 / +0.14\ \mu$W \\ \hline
+\textbf{Total Average Power $P_{\text{avg}}$ ($10$ cycles)} & \textbf{$884.34\ \mu$W} & \textbf{$905.89\ \mu$W} & \textbf{$+21.55\ \mu$W ($+2.44\%$)} \\ \hline
+\textbf{EDP ($P_{\text{avg}} \cdot t_{pd}^2$, $\text{fJ}\cdot\text{ns}$)} & \textbf{$281.35\ \text{fJ}\cdot\text{ns}$} & \textbf{$383.79\ \text{fJ}\cdot\text{ns}$} & \textbf{$+102.44\ \text{fJ}\cdot\text{ns}$ ($+36.41\%$)} \\ \hline
+\end{tabularx}
+\caption{Post-Layout Penalty and EDP Overhead Summary (8-bit Baseline vs.\ SIMD Mode 0)}
+\end{table}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.83\textwidth]{figures/q4_delay_penalty.png}
+    \caption{Post-Layout Critical-Path Carry \& Sum Overlay Comparing Baseline vs.\ SIMD Mode 0}
+\end{figure}
+
+\textbf{Trade-Offs:}
+\begin{itemize}
+    \item \textbf{Delay Trade-Off:} \\
+    Both the horizontal baseline and SIMD layouts place \texttt{CLA\_0} and \texttt{CLA\_1} side-by-side. In the non-gated baseline, \texttt{c4\_0} directly drives \texttt{CLA\_1}'s gate and interconnect capacitance ($t_{c4,0} = 303.02$ ps). Inserting \texttt{carry\_gate} isolates \texttt{CLA\_0} behind a single $10\lambda$ NAND2 pin (speeding $t_{c4,0}$ up to $267.70$ ps), while the $130.39$ ps \texttt{carry\_gate} stage yields a net critical-path penalty of $\Delta t_{pd} = +86.85$ ps ($+15.40\%$).
+    
+    \item \textbf{Power \& EDP Trade-Off:} \\
+    At $0.7042$ GHz, the extra carry-gating block adds only $+21.55\ \mu$W ($+2.44\%$) power in Mode 0, while the quadratic $t_{pd}^2$ dependence increases the energy delay product (EDP) by $+36.41\%$.
+\end{itemize}
+
+\newpage
+% ============================================================ %
+%                         PART III                             %
+% ============================================================ %
+\section*{Part-III: Verilog \& FPGA Implementation}
+
+\subsection*{Q1: Verilog HDL Modeling and Simulation}
+
+\subsubsection*{1.1 RTL Architecture (\texttt{Q3/design.v})}
+The Verilog implementation in \texttt{Q3/design.v} mirrors the input/output-registered structure of Part-I and the dual-mode SIMD architecture of Part-II:
+
+\begin{itemize}
+    \item \textbf{\texttt{cla\_4\_bit}:} Combinational 4-bit CLA core computing $P = A \oplus B$, $G = A \cdot B$, carries $C_1, C_2, C_3, C_{out}$, and $S = P \oplus \{C_3, C_2, C_1, C_{in}\}$.
+    \item \textbf{\texttt{adder\_4\_bit}:} Registers inputs \texttt{a\_[3:0]}, \texttt{b\_[3:0]}, \texttt{c\_in\_} on \texttt{posedge clk}, evaluates \texttt{cla\_4\_bit}, and registers \texttt{s[3:0]} and \texttt{c\_out} on the next rising clock edge.
+    
+    \item \textbf{\texttt{adder\_8\_bit}:} Chains two 4-bit CLA cores (\texttt{A1} for bits $[3:0]$, \texttt{A2} for bits $[7:4]$) with registered mode control \texttt{simd\_mode\_reg}:
+    \[
+    c_{in2} = c_{out1\_} \cdot \overline{\texttt{simd\_mode\_reg}}
+    \]
+    When \texttt{simd\_mode = 0}, $c_{in2} = c_{out1\_}$ so \texttt{A1} and \texttt{A2} operate as a single 8-bit CLA. When \texttt{simd\_mode = 1}, $c_{in2} = 0$, isolating the blocks so \texttt{A1} and \texttt{A2} perform two independent 4-bit additions in parallel.
+\end{itemize}
+
+\subsubsection*{1.2 Testbenches and Simulation Results}
+Simulated in Verilog ($T_{clk} = 10$ ns, reset released at $5$ ns):
+\begin{enumerate}
+    \item \textbf{Exhaustive Counter Testbench (\texttt{Q3/tb.v}):} Sweeps all $2^9 = 512$ combinations for \texttt{adder\_4\_bit} and all $2^{18} = 262{,}144$ combinations across both \texttt{simd\_mode = 0} and \texttt{1} for \texttt{adder\_8\_bit}.
+    \item \textbf{Directed 5-Vector Testbench (\texttt{Q3/tb\_2.v}):} Checks carry ripple, full propagate overflow, and SIMD carry gating over $75$ ns (inputs latched at $t_{in}+5$ ns appear at outputs at $t_{in}+15$ ns).
+\end{enumerate}
+
+\begin{table}[H]
+\centering
+\footnotesize
+\begin{tabularx}{\textwidth}{|c|c|c|c|c|c|X|}
+\hline
+\textbf{Vec} & \textbf{Latch $\to$ Out} & \textbf{\texttt{a\_}} & \textbf{\texttt{b\_}} & \textbf{\texttt{c\_in\_}} & \textbf{Output \texttt{\{c\_out, s\}}} & \textbf{Case Tested} \\ \hline
+1 & $20 \to 30$ ns & \texttt{0x5} & \texttt{0x3} & $0$ & \texttt{0, 0x8} ($5+3=8$) & Internal carry ripple \\ \hline
+2 & $30 \to 40$ ns & \texttt{0xF} & \texttt{0x0} & $1$ & \texttt{1, 0x0} ($15+0+1=16$) & Worst-case full propagate \\ \hline
+3 & $40 \to 50$ ns & \texttt{0xA} & \texttt{0x6} & $1$ & \texttt{1, 0x1} ($10+6+1=17$) & Mixed propagate/generate overflow \\ \hline
+4 & $50 \to 60$ ns & \texttt{0x7} & \texttt{0x4} & $0$ & \texttt{0, 0xB} ($7+4=11$) & Multi-bit generate without overflow \\ \hline
+5 & $60 \to 70$ ns & \texttt{0xD} & \texttt{0xB} & $1$ & \texttt{1, 0x9} ($13+11+1=25$) & MSB generate + propagate overflow \\ \hline
+\end{tabularx}
+\caption{Directed 5-Vector Verification for \texttt{adder\_4\_bit} (\texttt{Q3/tb\_2.v})}
+\end{table}
+
+\begin{table}[H]
+\centering
+\footnotesize
+\begin{tabularx}{\textwidth}{|c|c|c|c|c|c|c|X|}
+\hline
+\textbf{Vec} & \textbf{Latch $\to$ Out} & \textbf{Mode} & \textbf{\texttt{a2\_,a1\_}} & \textbf{\texttt{b2\_,b1\_}} & \textbf{\texttt{c\_in\_}} & \textbf{Observed Out} & \textbf{Case Tested} \\ \hline
+1 & $20 \to 30$ ns & $0$ (8b) & \texttt{FF} & \texttt{00} & $1$ & \texttt{c2=1, s=00, c1=1} & Full 8-bit carry chain ($255+1=256$) \\ \hline
+2 & $30 \to 40$ ns & $0$ (8b) & \texttt{59} & \texttt{28} & $0$ & \texttt{c2=0, s=81, c1=1} & Nibble carry ($9+8=17 \Rightarrow 5+2+1=8$) \\ \hline
+3 & $40 \to 50$ ns & $1$ (2$\times$4b) & \texttt{2, F} & \texttt{3, 1} & $0$ & \texttt{c1=1,s1=0 | c2=0,s2=5} & Carry gating: \texttt{c1=1} blocked ($2+3=5$) \\ \hline
+4 & $50 \to 60$ ns & $1$ (2$\times$4b) & \texttt{C, 6} & \texttt{A, 5} & $1$ & \texttt{c1=0,s1=C | c2=1,s2=6} & Independent lanes ($6+5+1=12$, $12+10=22$) \\ \hline
+5 & $60 \to 70$ ns & $0$ (8b) & \texttt{BD} & \texttt{47} & $1$ & \texttt{c2=1, s=05, c1=1} & Mode switch $1\to 0$ ($189+71+1=261$) \\ \hline
+\end{tabularx}
+\caption{Directed 5-Vector Verification for \texttt{adder\_8\_bit} (\texttt{Q3/tb\_2.v})}
+\end{table}
+
+\subsubsection*{1.3 GTKWave Waveforms}
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.94\textwidth]{figures/gtkwave_4bit_exhaustive.png}
+    \caption{4-bit CLA Exhaustive Simulation (\texttt{Q3/tb.v}, all $512$ input vectors)}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.96\textwidth]{figures/gtkwave_4bit_5vec.png}
+    \caption{4-bit CLA Directed 5-Vector Waveform (\texttt{Q3/tb\_2.v}, $0$--$75$ ns)}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.94\textwidth]{figures/gtkwave_8bit_exhaustive.png}
+    \caption{8-bit SIMD Adder Exhaustive Simulation (\texttt{Q3/tb.v}, all $262{,}144$ vectors)}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.96\textwidth]{figures/gtkwave_8bit_5vec.png}
+    \caption{8-bit SIMD Adder Directed 5-Vector Waveform (\texttt{Q3/tb\_2.v}, $0$--$75$ ns)}
+\end{figure}
+
+\subsubsection*{1.4 Verilog Listings}
+\textbf{RTL Design (\texttt{Q3/design.v}):}
+\lstinputlisting[language=Verilog]{../Q3/design.v}
+
+\textbf{Directed 5-Vector Testbench (\texttt{Q3/tb\_2.v}):}
+\lstinputlisting[language=Verilog]{../Q3/tb_2.v}
+
+\subsection*{Question 2: FPGA Synthesis and Implementation}
+Both \texttt{adder\_4\_bit} and \texttt{adder\_8\_bit} were synthesized,  in Vivado for Spartan-7 Boolean Board.
+
+\subsubsection*{Hardware Validation \& DSO Test Methodology (4-bit CLA)}
+Operands were driven via the on-board slide switches (\texttt{SW[3:0]} $\to A$, \texttt{SW[7:4]} $\to B$, \texttt{SW[8]} $\to C_{in}$), while the five registered outputs (\texttt{s[3:0]} and \texttt{c\_out}) drove both the discrete LEDs (LD0--LD4) and on the header pins of \texttt{PMODA} (s[0]: B13, s[1]:A13, s[2]:B14, s[3]:A14, C\_out: E12) \\
+[1ex]
+PMOD output was taken on the oscilloscope. Because the DSO provides two simultaneous channels (Ch1 yellow, Ch2 green), the five outputs were verified in adjacent pairs across \texttt{PMODA} while stepping the slide switches: \texttt{(s[0], s[1])} for LSB verification, \texttt{(s[2], s[3])} from both $A$- and $B$-driven inputs, and \texttt{c\_out} on Ch2 under carry-out overflow ($4 + 12 = 16$). \\
+
+\begin{table}[H]
+\centering
+\footnotesize
+\begin{tabularx}{\textwidth}{|c|c|c|c|c|c|c|X|}
+\hline
+\textbf{Case} & \textbf{$A$ (\texttt{SW3:0})} & \textbf{$B$ (\texttt{SW7:4})} & \textbf{$C_{in}$} & \textbf{Sum} & \textbf{\texttt{LD[4:0]}} & \textbf{DSO Probes (Ch1 / Ch2)} & \textbf{Observed DSO State} \\ \hline
+1  & \texttt{0001} (1) & \texttt{0000} (0)  & 0 & 1  & \texttt{00001} & \texttt{s[0]} / \texttt{s[1]} & Ch1 HIGH, Ch2 LOW \\ \hline
+2  & \texttt{0000} (0) & \texttt{0000} (0)  & 0 & 0  & \texttt{00000} & \texttt{s[2]} / \texttt{s[3]} & Ch1 LOW, Ch2 LOW \\ \hline
+3  & \texttt{0100} (4) & \texttt{0000} (0)  & 0 & 4  & \texttt{00100} & \texttt{s[2]} / \texttt{s[3]} & Ch1 HIGH, Ch2 LOW \\ \hline
+4  & \texttt{0000} (0) & \texttt{0100} (4)  & 0 & 4  & \texttt{00100} & \texttt{s[2]} / \texttt{s[3]} & Ch1 HIGH, Ch2 LOW \\ \hline
+5  & \texttt{1000} (8) & \texttt{0000} (0)  & 0 & 8  & \texttt{01000} & \texttt{s[2]} / \texttt{s[3]} & Ch1 LOW, Ch2 HIGH \\ \hline
+6  & \texttt{0000} (0) & \texttt{1000} (8)  & 0 & 8  & \texttt{01000} & \texttt{s[2]} / \texttt{s[3]} & Ch1 LOW, Ch2 HIGH \\ \hline
+7  & \texttt{0100} (4) & \texttt{1000} (8)  & 0 & 12 & \texttt{01100} & \texttt{s[2]} / \texttt{s[3]} & Ch1 HIGH, Ch2 HIGH \\ \hline
+8  & \texttt{0100} (4) & \texttt{1100} (12) & 0 & 16 & \texttt{10000} & --- / \texttt{c\_out} & Ch2 HIGH (\texttt{c\_out = 1}) \\ \hline
+\end{tabularx}
+\caption{4-bit CLA FPGA Hardware \& DSO Verification Matrix}
+\end{table}
+
+\begin{figure}[H]
+    \centering
+    \captionsetup[subfigure]{justification=centering}
+    \begin{subfigure}[b]{0.42\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{../Photos/board_4bit/1.jpg}
+        \caption{Case 1 Board: $A=1, B=0 \Rightarrow \texttt{LD0}=1$}
+    \end{subfigure}
+    \hspace{0.04\textwidth}
+    \begin{subfigure}[b]{0.42\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{../Photos/dso_4bit/1.png}
+        \caption{Case 1 DSO: Ch1 \texttt{s[0]}=1, Ch2 \texttt{s[1]}=0}
+    \end{subfigure}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \captionsetup[subfigure]{justification=centering}
+    \vspace{0.2cm}
+    \begin{subfigure}[b]{.4\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{../Photos/board_4bit/2.jpg}
+        \caption{Case 2 Board: $A=0, B=0 \Rightarrow \texttt{LD[4:0]}=00000$}
+    \end{subfigure}
+    \hspace{0.04\textwidth}
+    \begin{subfigure}[b]{.4\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{../Photos/dso_4bit/2.png}
+        \caption{Case 2 DSO: Ch1 \texttt{s[2]}=0, Ch2 \texttt{s[3]}=0}
+    \end{subfigure}
+
+    \vspace{0.2cm}
+    \begin{subfigure}[b]{.4\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{../Photos/board_4bit/3.jpg}
+        \caption{Case 3 Board: $A=4, B=0 \Rightarrow \texttt{LD2}=1$}
+    \end{subfigure}
+    \hspace{0.04\textwidth}
+    \begin{subfigure}[b]{.4\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{../Photos/dso_4bit/3.png}
+        \caption{Case 3 DSO: Ch1 \texttt{s[2]}=1, Ch2 \texttt{s[3]}=0}
+    \end{subfigure}
+
+    \vspace{0.2cm}
+    \begin{subfigure}[b]{.4\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{../Photos/board_4bit/4.jpg}
+        \caption{Case 4 Board: $A=0, B=4 \Rightarrow \texttt{LD2}=1$}
+    \end{subfigure}
+    \hspace{0.04\textwidth}
+    \begin{subfigure}[b]{.4\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{../Photos/dso_4bit/4.png}
+        \caption{Case 4 DSO: Ch1 \texttt{s[2]}=1, Ch2 \texttt{s[3]}=0}
+    \end{subfigure}
+    \vspace{0.15cm}
+    \begin{subfigure}[b]{.4\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{../Photos/board_4bit/5.jpg}
+        \caption{Case 5 Board: $A=8, B=0 \Rightarrow \texttt{LD3}=1$}
+    \end{subfigure}
+    \hspace{0.04\textwidth}
+    \begin{subfigure}[b]{.4\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{../Photos/dso_4bit/5.png}
+        \caption{Case 5 DSO: Ch1 \texttt{s[2]}=0, Ch2 \texttt{s[3]}=1}
+    \end{subfigure}
+    \vspace{0.15cm}
+    \caption{4-bit CLA Hardware Validation: Boolean Board States and Matched DSO Captures}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \captionsetup[subfigure]{justification=centering}
+    \vspace{0.2cm}
+    \begin{subfigure}[b]{0.4\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{../Photos/board_4bit/6.jpg}
+        \caption{Case 6 Board: $A=0, B=8 \Rightarrow \texttt{LD3}=1$}
+    \end{subfigure}
+    \hspace{0.04\textwidth}
+    \begin{subfigure}[b]{0.4\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{../Photos/dso_4bit/6.png}
+        \caption{Case 6 DSO: Ch1 \texttt{s[2]}=0, Ch2 \texttt{s[3]}=1}
+    \end{subfigure}
+
+    \vspace{0.2cm}
+    \begin{subfigure}[b]{0.4\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{../Photos/board_4bit/7.jpg}
+        \caption{Case 7 Board: $A=4, B=8 \Rightarrow \texttt{LD3,2}=11$}
+    \end{subfigure}
+    \hspace{0.04\textwidth}
+    \begin{subfigure}[b]{0.4\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{../Photos/dso_4bit/7.png}
+        \caption{Case 7 DSO: Ch1 \texttt{s[2]}=1, Ch2 \texttt{s[3]}=1}
+    \end{subfigure}
+
+    \vspace{0.2cm}
+    \begin{subfigure}[b]{0.4\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{../Photos/board_4bit/8.jpg}
+        \caption{Case 8 Board: $A=4, B=12 \Rightarrow \texttt{LD4}=1$}
+    \end{subfigure}
+    \hspace{0.04\textwidth}
+    \begin{subfigure}[b]{0.4\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{../Photos/dso_4bit/8.png}
+        \caption{Case 8 DSO: Ch2 \texttt{c\_out}=1 ($2.73$ V)}
+    \end{subfigure}
+    \vspace{0.15cm}
+    \caption{4-bit CLA Hardware Validation: Boolean Board States and Matched DSO Captures}
+\end{figure}
+
+\subsubsection*{Hardware Validation \& DSO Captures (8-bit SIMD \& Dual 4-bit Modes)}
+The programmed \texttt{adder\_8\_bit.bit} design was likewise validated  across both operating modes. Slide switches drove the full 16-bit inputs (\texttt{SW[3:0]} $\to \texttt{a1\_}$, \texttt{SW[7:4]} $\to \texttt{a2\_}$ giving $A[7:0] = \texttt{SW[7:0]}$; \texttt{SW[11:8]} $\to \texttt{b1\_}$, \texttt{SW[15:12]} $\to \texttt{b2\_}$ giving $B[7:0] = \texttt{SW[15:8]}$), while pushbuttons \texttt{BTN0} (\texttt{J2}) and \texttt{BTN1} (\texttt{J5}) controlled $C_{in}$ and \texttt{simd\_mode} respectively.
+
+Oscilloscope verification:
+\begin{itemize}
+    \item \textbf{(Sum Output \texttt{s1[3:0]}):} Two oscilloscopes were used simultaneously to observe all four lower-lane sum bits \texttt{s1[3:0]} (bottom oscilloscope Ch1/Ch2 = \texttt{s1[0]}/\texttt{s1[1]}, top oscilloscope Ch1/Ch2 = \texttt{s1[2]}/\texttt{s1[3]}), with LEDs mapped as \texttt{LD[3:0]=s1}, \texttt{LD[4]=c\_out1}, \texttt{LD[8:5]=s2}, \texttt{LD[9]=c\_out2} (matching \texttt{fpga/adder\_8\_bit.xdc}; note that in Cases 1--6, \texttt{c\_out1=0} and \texttt{s2=0000}).
+    
+    \item \textbf{(Carry Outputs \texttt{\{c\_out2, c\_out1\}}):} Ch1 probed \texttt{c\_out1} and Ch2 probed \texttt{c\_out2} in 8-bit mode.
+\end{itemize}
+
+\begin{table}[H]
+\centering
+\footnotesize
+\begin{tabularx}{\textwidth}{|c|c|c|c|c|c|X|}
+\hline
+\textbf{Case} & \textbf{Mode (\texttt{BTN})} & \textbf{$A=(A_2,A_1)$} & \textbf{$B=(B_2,B_1)$} & \textbf{\texttt{LD[9:0]}} & \textbf{DSO Probes} & \textbf{Observed DSO State} \\ \hline
+1 & Dual 4b (\texttt{BTN1})      & $(0,0)$   & $(0,0)$   & \texttt{0000000000} & \texttt{s1[3:0]} & All LOW \\ \hline
+2 & Dual 4b (\texttt{BTN0+1})    & $(0,0)$   & $(0,0)$   & \texttt{0000000001} & \texttt{s1[3:0]} & \texttt{s1[0]} HIGH, rest LOW \\ \hline
+3 & Dual 4b (\texttt{BTN0+1})    & $(0,2)$   & $(0,2)$   & \texttt{0000000101} & \texttt{s1[3:0]} & \texttt{s1[2]},\texttt{s1[0]} HIGH; \texttt{s1[3]},\texttt{s1[1]} LOW \\ \hline
+4 & Dual 4b (\texttt{BTN1})      & $(0,2)$   & $(0,2)$   & \texttt{0000000100} & \texttt{s1[3:0]} & \texttt{s1[2]} HIGH, rest LOW \\ \hline
+5 & 8-bit (\texttt{None})        & $(0,0)$   & $(0,0)$   & \texttt{0000000000} & \texttt{s1[3:0]} & All LOW \\ \hline
+6 & 8-bit (\texttt{BTN0})        & $(0,1)$   & $(0,1)$   & \texttt{0000000011} & \texttt{s1[3:0]} & \texttt{s1[1:0]} HIGH; \texttt{s1[3:2]} LOW \\ \hline
+7 & 8-bit (\texttt{None})        & $(8,0)$   & $(8,0)$   & \texttt{1000000000} & \texttt{c\_out1} / \texttt{c\_out2} & Ch1 LOW, Ch2 HIGH \\ \hline
+8 & 8-bit (\texttt{None})        & $(15,15)$ & $(15,15)$ & \texttt{1111111110} & \texttt{c\_out1} / \texttt{c\_out2} & Ch1 HIGH, Ch2 HIGH \\ \hline
+9 & 8-bit (\texttt{BTN0})        & $(0,0)$   & $(4,0)$   & \texttt{0010000001} & \texttt{c\_out1} / \texttt{c\_out2} & Ch1 LOW, Ch2 LOW \\ \hline
+\end{tabularx}
+\caption{8-bit SIMD \& Dual 4-bit FPGA Hardware and DSO Verification}
+\end{table}
+
+\begin{figure}[H]
+    \centering
+    \captionsetup[subfigure]{justification=centering}
+    \begin{subfigure}[b]{0.315\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{../Photos/simd_dual_4bit/boolean_board_1.jpg}
+        \caption{Case 1 Board: Dual 4b, $A=(0,0), B=(0,0)$}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.315\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{../Photos/simd_dual_4bit/dso_phone_1.jpg}
+        \caption{Case 1 Dual-DSO: \texttt{s1[3:0]=0000}}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.315\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{../Photos/simd_dual_4bit/dso_usb_1.png}
+        \caption{Case 1 USB: \texttt{s1[0]}=0, \texttt{s1[1]}=0}
+    \end{subfigure}
+
+    \vspace{0.2cm}
+    \begin{subfigure}[b]{0.305\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{../Photos/simd_dual_4bit/boolean_board_2.jpg}
+        \caption{Case 2 Board: Dual 4b, $C_{in}=1 \Rightarrow \texttt{LD0}=1$}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.305\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{../Photos/simd_dual_4bit/dso_phone_2.jpg}
+        \caption{Case 2 Dual-DSO: \texttt{s1[3:0]=0001}}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.305\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{../Photos/simd_dual_4bit/dso_usb_2.png}
+        \caption{Case 2 USB: \texttt{s1[0]}=1, \texttt{s1[1]}=0}
+    \end{subfigure}
+
+    \vspace{0.2cm}
+    \begin{subfigure}[b]{0.305\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{../Photos/simd_dual_4bit/boolean_board_3.jpg}
+        \caption{Case 3 Board: Dual 4b, $2+2+1=5$}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.305\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{../Photos/simd_dual_4bit/dso_phone_3.jpg}
+        \caption{Case 3 Dual-DSO: \texttt{s1[3:0]=0101}}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.305\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{../Photos/simd_dual_4bit/dso_usb_3.png}
+        \caption{Case 3 USB: \texttt{s1[0]}=1, \texttt{s1[1]}=0}
+    \end{subfigure}
+    \vspace{0.15cm}
+    \caption{Dual 4-bit Mode Hardware Validation: Boolean Board, Dual-DSO, and USB Captures}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \captionsetup[subfigure]{justification=centering}
+    \begin{subfigure}[b]{0.315\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{../Photos/simd_dual_4bit/boolean_board_4.jpg}
+        \caption{Case 4 Board: Dual 4b, $2+2+0=4$}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.315\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{../Photos/simd_dual_4bit/dso_phone_4.jpg}
+        \caption{Case 4 Dual-DSO: \texttt{s1[3:0]=0100}}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.315\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{../Photos/simd_dual_4bit/dso_usb_4.png}
+        \caption{Case 4 USB: \texttt{s1[0]}=0, \texttt{s1[1]}=0}
+    \end{subfigure}
+
+    \vspace{0.2cm}
+    \begin{subfigure}[b]{0.315\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{../Photos/simd_8bit/boolean_board_5.jpg}
+        \caption{Case 5 Board: 8-bit, $\texttt{0x00}+\texttt{0x00}=0$}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.315\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{../Photos/simd_8bit/dso_phone_5.jpg}
+        \caption{Case 5 Dual-DSO: \texttt{s1[3:0]=0000}}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.315\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{../Photos/simd_8bit/dso_usb_5.png}
+        \caption{Case 5 USB: \texttt{s1[0]}=0, \texttt{s1[1]}=0}
+    \end{subfigure}
+
+    \vspace{0.2cm}
+    \begin{subfigure}[b]{0.315\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{../Photos/simd_8bit/boolean_board_6.jpg}
+        \caption{Case 6 Board: 8-bit, $1+1+1=3$}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.315\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{../Photos/simd_8bit/dso_phone_6.jpg}
+        \caption{Case 6 Dual-DSO: \texttt{s1[3:0]=0011}}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.315\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{../Photos/simd_8bit/dso_usb_6.png}
+        \caption{Case 6 USB: \texttt{s1[0]}=1, \texttt{s1[1]}=1}
+    \end{subfigure}
+    \caption{Dual 4-bit and 8-bit SIMD Mode: Sum \texttt{s1[3:0]} Board, Dual-DSO, and USB Captures}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \captionsetup[subfigure]{justification=centering}
+    \begin{subfigure}[b]{0.4\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{../Photos/simd_8bit/boolean_board_7.jpg}
+        \caption{Case 7 Board: 8-bit, $\texttt{0x80}+\texttt{0x80}=\texttt{0x100}$}
+    \end{subfigure}
+    \hspace{0.04\textwidth}
+    \begin{subfigure}[b]{0.4\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{../Photos/simd_8bit/dso_usb_7.png}
+        \caption{Case 7 DSO: Ch1 \texttt{c\_out1}=0, Ch2 \texttt{c\_out2}=1}
+    \end{subfigure}
+
+    \vspace{0.2cm}
+    \begin{subfigure}[b]{0.4\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{../Photos/simd_8bit/boolean_board_8.jpg}
+        \caption{Case 8 Board: 8-bit, $\texttt{0xFF}+\texttt{0xFF}=\texttt{0x1FE}$}
+    \end{subfigure}
+    \hspace{0.04\textwidth}
+    \begin{subfigure}[b]{0.4\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{../Photos/simd_8bit/dso_usb_8.png}
+        \caption{Case 8 DSO: Ch1 \texttt{c\_out1}=1, Ch2 \texttt{c\_out2}=1}
+    \end{subfigure}
+
+    \vspace{0.2cm}
+    \begin{subfigure}[b]{0.4\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{../Photos/simd_8bit/boolean_board_9.jpg}
+        \caption{Case 9 Board: 8-bit, $\texttt{0x00}+\texttt{0x40}+1=\texttt{0x41}$}
+    \end{subfigure}
+    \hspace{0.04\textwidth}
+    \begin{subfigure}[b]{0.4\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{../Photos/simd_8bit/dso_usb_9.png}
+        \caption{Case 9 DSO: Ch1 \texttt{c\_out1}=0, Ch2 \texttt{c\_out2}=0}
+    \end{subfigure}
+    \caption{8-bit SIMD Mode Hardware Validation: Overflow, Full-Scale Carry, and Non-Carry Verification}
+\end{figure}
+\end{document}

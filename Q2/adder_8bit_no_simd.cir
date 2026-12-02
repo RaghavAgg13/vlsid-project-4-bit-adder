@@ -1,0 +1,105 @@
+* 8-bit Adder (No SIMD - direct carry chain c_in1 = c4_0)
+
+.include ../TSMC_180nm.txt
+.param LAMBDA = 0.09u
+.param l = 2*LAMBDA
+.include ../inv.cir
+.include ../xor.cir
+.include ../and.cir
+.include ../sum_block.cir
+.include ../dff.cir
+.include ../carry.cir
+
+.subckt adder_8bit_no_simd gnd vdd clk clk_
++ a0_ b0_ a1_ b1_ a2_ b2_ a3_ b3_
++ a4_ b4_ a5_ b5_ a6_ b6_ a7_ b7_
++ c0_
++ l_s0 l_s1 l_s2 l_s3 l_cout0
++ l_s4 l_s5 l_s6 l_s7 l_cout1
+
+* ---------------- CLA_0 ----------------
+Xc0_0 c0_ c0 clk vdd gnd dff
+X1_0 a0_ a0 clk vdd gnd dff
+X2_0 a1_ a1 clk vdd gnd dff
+X3_0 a2_ a2 clk vdd gnd dff
+X4_0 a3_ a3 clk vdd gnd dff
+X5_0 b0_ b0 clk vdd gnd dff
+X6_0 b1_ b1 clk vdd gnd dff
+X7_0 b2_ b2 clk vdd gnd dff
+X8_0 b3_ b3 clk vdd gnd dff
+
+X9_0  a0 b0 g0 clk_ vdd gnd and
+X10_0 a1 b1 g1 clk_ vdd gnd and
+X11_0 a2 b2 g2 clk_ vdd gnd and
+X12_0 a3 b3 g3 clk_ vdd gnd and
+
+X13_0 a0 b0 p0 vdd gnd xor
+X14_0 a1 b1 p1 vdd gnd xor
+X15_0 a2 b2 p2 vdd gnd xor
+X16_0 a3 b3 p3 vdd gnd xor
+
+X_c_0 c0 p0 p1 p2 p3 g0 g1 g2 g3
++ x1_0 x2_0 x3_0 c1 c2 c3 c4_0 clk_ vdd gnd carry
+
+Xinv_0 c0 x0 vdd gnd inv w_n=3 w_p=5
+X17_0 p0 c0 x0   s0_ vdd gnd sum_block
+X18_0 p1 c1 x1_0 s1_ vdd gnd sum_block
+X19_0 p2 c2 x2_0 s2_ vdd gnd sum_block
+X20_0 p3 c3 x3_0 s3_ vdd gnd sum_block
+
+X21_0 c4_0 c_out0 clk vdd gnd dff
+X22_0 s0_  s0     clk vdd gnd dff
+X23_0 s1_  s1     clk vdd gnd dff
+X24_0 s2_  s2     clk vdd gnd dff
+X25_0 s3_  s3     clk vdd gnd dff
+
+* Direct carry link: c_in1 = c4_0
+
+* ---------------- CLA_1 ----------------
+X1_1 a4_ a4 clk vdd gnd dff
+X2_1 a5_ a5 clk vdd gnd dff
+X3_1 a6_ a6 clk vdd gnd dff
+X4_1 a7_ a7 clk vdd gnd dff
+X5_1 b4_ b4 clk vdd gnd dff
+X6_1 b5_ b5 clk vdd gnd dff
+X7_1 b6_ b6 clk vdd gnd dff
+X8_1 b7_ b7 clk vdd gnd dff
+
+X9_1  a4 b4 g4 clk_ vdd gnd and
+X10_1 a5 b5 g5 clk_ vdd gnd and
+X11_1 a6 b6 g6 clk_ vdd gnd and
+X12_1 a7 b7 g7 clk_ vdd gnd and
+
+X13_1 a4 b4 p4 vdd gnd xor
+X14_1 a5 b5 p5 vdd gnd xor
+X15_1 a6 b6 p6 vdd gnd xor
+X16_1 a7 b7 p7 vdd gnd xor
+
+X_c_1 c4_0 p4 p5 p6 p7 g4 g5 g6 g7
++ x1_1 x2_1 x3_1 c5 c6 c7 c4_1 clk_ vdd gnd carry
+
+Xinv_1 c4_0 x0_1 vdd gnd inv w_n=3 w_p=5
+X17_1 p4 c4_0 x0_1 s4_ vdd gnd sum_block
+X18_1 p5 c5   x1_1 s5_ vdd gnd sum_block
+X19_1 p6 c6   x2_1 s6_ vdd gnd sum_block
+X20_1 p7 c7   x3_1 s7_ vdd gnd sum_block
+
+X21_1 c4_1 c_out1 clk vdd gnd dff
+X22_1 s4_  s4     clk vdd gnd dff
+X23_1 s5_  s5     clk vdd gnd dff
+X24_1 s6_  s6     clk vdd gnd dff
+X25_1 s7_  s7     clk vdd gnd dff
+
+* load inverters
+Xl0_0 s0     l_s0    vdd gnd inv w_n=10 w_p=20
+Xl1_0 s1     l_s1    vdd gnd inv w_n=10 w_p=20
+Xl2_0 s2     l_s2    vdd gnd inv w_n=10 w_p=20
+Xl3_0 s3     l_s3    vdd gnd inv w_n=10 w_p=20
+Xl4_0 c_out0 l_cout0 vdd gnd inv w_n=10 w_p=20
+Xl0_1 s4     l_s4    vdd gnd inv w_n=10 w_p=20
+Xl1_1 s5     l_s5    vdd gnd inv w_n=10 w_p=20
+Xl2_1 s6     l_s6    vdd gnd inv w_n=10 w_p=20
+Xl3_1 s7     l_s7    vdd gnd inv w_n=10 w_p=20
+Xl4_1 c_out1 l_cout1 vdd gnd inv w_n=10 w_p=20
+
+.ends adder_8bit_no_simd

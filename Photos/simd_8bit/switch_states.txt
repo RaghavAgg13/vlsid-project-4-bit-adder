@@ -1,0 +1,25 @@
+Boolean Board 8-bit SIMD Adder — Switch, Button & LED States
+======================================================================================
+Bit order   : SW15..SW0 (left-to-right on board) and LD15..LD0 (LD15..LD10 always OFF/0)
+
+B#  | File                 | DSO_Phone        | DSO_PNG        | SW15..SW0 (B2 B1 A2 A1) | BTN       | LD9..LD0   | A (A2,A1) | B (B2,B1) | Mode      | Match| ON Switches
+----+----------------------+------------------+----------------+-------------------------+-----------+------------+-----------+-----------+-----------+------+---------------------------------------------
+B14 | boolean_board_28.jpg | dso_phone_28.jpg | dso_usb_28.png | 0000 0000 0000 0000     | None      | 0000000000 | ( 0, 0)   | ( 0, 0)   | 8-bit     | YES  | None
+B28 | boolean_board_55.jpg | dso_phone_55.jpg | dso_usb_55.png | 0000 0001 0000 0001     | BTN0      | 0000000011 | ( 0, 1)   | ( 0, 1)   | 8-bit     | YES  | SW8,SW0
+B35 | boolean_board_66.jpg | -                | dso_usb_66.png | 1000 0000 1000 0000     | None      | 1000000000 | ( 8, 0)   | ( 8, 0)   | 8-bit     | YES  | SW15,SW7
+B36 | boolean_board_67.jpg | -                | dso_usb_67.png | 1111 1111 1111 1111     | None      | 1111111110 | (15,15)   | (15,15)   | 8-bit     | YES  | SW15,SW14,SW13,SW12,SW11,SW10,SW9,SW8,SW7,SW6,SW5,SW4,SW3,SW2,SW1,SW0
+B40 | boolean_board_71.jpg | -                | dso_usb_71.png | 0100 0000 0000 0000     | BTN0      | 0010000001 | ( 0, 0)   | ( 4, 0)   | 8-bit     | YES  | SW14
+
+Folder Subset Summary: 5 rows in 8bit_1 (from 41/41 verified set).
+
+Switch-to-Signal & LED Mapping (Dec 1 Flashed Bitstreams)
+--------------------------------------------------------
+Inputs (Slide Switches, UP=1, DOWN=0 — consistent across all 41 board photos):
+  SW[3:0]   -> a1_[3:0]   (Lower 4-bit Operand A1)
+  SW[7:4]   -> a2_[3:0]   (Upper 4-bit Operand A2)  => A[7:0] = SW[7:0]
+  SW[11:8]  -> b1_[3:0]   (Lower 4-bit Operand B1)
+  SW[15:12] -> b2_[3:0]   (Upper 4-bit Operand B2)  => B[7:0] = SW[15:8]
+
+Control Inputs (Pushbuttons, Press=1):
+  BTN0 (J2) -> c_in_     (Carry-In, active in B02..B06, B13, B27..B32, B38..B41)
+  BTN1 (J5) -> simd_mode (1 = Dual 4-bit independent lanes in B01..B13; 0 = 8-bit carry-linked)

@@ -1,0 +1,64 @@
+Power Considerations Test Bench
+
+.include adder_4bit.cir
+* for post-layout
+* .include Magic/adder_2.spice
+
+* Inputs
+VDD vdd gnd 1.8V
+VA0 a0_ gnd PULSE(0 1.8 0n 0.05n 0.05n 2n 4n)
+VA1 a1_ gnd PULSE(0 1.8 0n 0.05n 0.05n 4n 8n)
+VA2 a2_ gnd PULSE(0 1.8 0n 0.05n 0.05n 8n 16n)
+VA3 a3_ gnd PULSE(0 1.8 0n 0.05n 0.05n 16n 32n)
+
+VB0 b0_ gnd PULSE(0 1.8 0n 0.05n 0.05n 32n 64n)
+VB1 b1_ gnd PULSE(0 1.8 0n 0.05n 0.05n 64n 128n)
+VB2 b2_ gnd PULSE(0 1.8 0n 0.05n 0.05n 128n 256n)
+VB3 b3_ gnd PULSE(0 1.8 0n 0.05n 0.05n 256n 512n)
+
+VC0 c0_ gnd 0V
+VClk  clk  gnd PULSE(0 1.8 1n 0.05n 0.05n 1n 2n)
+VClk_ clk_ gnd PULSE(1.8 0 1n 0.05n 0.05n 1n 2n)
+
+Xadder a0_ a1_ a2_ a3_ b0_ b1_ b2_ b3_ c0_ clk clk_ vdd gnd s0 s1 s2 s3 c_out adder_4bit
+
+.tran 0.05n 516n
+
+.control
+run
+set hcopypscolor = 1 *White background
+set curplottitle = Raghav_Aggarwal-2025102076-Part1-Q6
+
+* Clock Period
+meas tran t_period TRIG v(clk) VAL=0.9 RISE=2 TARG v(clk) VAL=0.9 RISE=3
+
+* Dynamic Power Measurement
+meas tran i_avg AVG i(vdd) from=2n to=512n
+let p_avg = abs(i_avg) * 1.8
+let p_clk_inst = -(v(clk)*i(vclk) + v(clk_)*i(vclk_))
+meas tran p_clk AVG p_clk_inst from=2n to=512n
+let p_tot = p_avg + p_clk
+let t_pd_max = 247.56e-12
+* for post-layout:
+* let t_pd_max = 254.04e-12
+let pdp = p_tot * t_pd_max
+
+echo "====================================================="
+echo "Clock Period (t_period)              = $&t_period s"
+echo "Average Dynamic Power (P_VDD)        = $&p_avg W"
+echo "Average Clock Power (P_clk)          = $&p_clk W"
+echo "Total Dynamic Power (P_tot)          = $&p_tot W"
+echo "Worst-Case Path Delay (t_pd_max)     = $&t_pd_max s"
+echo "Power-Delay Product (PDP)            = $&pdp J"
+echo "====================================================="
+
+plot v(s0) v(s1) v(s2) v(s3) v(c_out)
+plot v(xadder.p0) v(xadder.p1) v(xadder.p2) v(xadder.p3)
+plot v(xadder.g0) v(xadder.g1) v(xadder.g2) v(xadder.g3)
+plot v(xadder.c1) v(xadder.c2) v(xadder.c3) v(xadder.c4)
+plot v(clk) v(xadder.a0) v(xadder.b0)
+
+wrdata q1_adder.txt v(xadder.a0) v(xadder.a1) v(xadder.a2) v(xadder.a3) v(xadder.b0) v(xadder.b1) v(xadder.b2) v(xadder.b3) v(xadder.c0) v(s0) v(s1) v(s2) v(s3) v(c_out) v(xadder.p0) v(xadder.p1) v(xadder.p2) v(xadder.p3) v(xadder.g0) v(xadder.g1) v(xadder.g2) v(xadder.g3) v(xadder.c1) v(xadder.c2) v(xadder.c3) v(xadder.c4) v(xadder.s0_) v(xadder.s1_) v(xadder.s2_) v(xadder.s3_) v(clk)
+
+.endc
+.end

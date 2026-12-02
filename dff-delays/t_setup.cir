@@ -1,0 +1,50 @@
+* DFF Setup Time (t_setup)
+* Slide D transition closer to the rising clk edge (50% crossing at 3.025 ns)
+* from 50 ps down till it fails. Smallest passing gap is t_setup.
+
+.include TSMC_180nm.txt
+.include ../dff.cir
+* for post-layout
+* .include ../Magic/DFF/dff.spice
+.global gnd clk_
+
+.param t_su = 50p
+
+Vdd vdd gnd 1.8V
+VClk clk gnd PULSE(0 1.8 1n 0.05n 0.05n 1n 2n)
+VClk_ clk_ gnd PULSE(1.8 0 1n 0.05n 0.05n 1n 2n)
+
+Vd1 d1 gnd PWL(0n 0 {3.025n - t_su - 0.025n} 0 {3.025n - t_su + 0.025n} 1.8)
+Vd2 d2 gnd PWL(0n 1.8 {3.025n - t_su - 0.025n} 1.8 {3.025n - t_su + 0.025n} 0)
+
+X1 d1 q1 clk vdd gnd dff
+X2 d2 q2 clk vdd gnd dff
+
+Cl1 q1 gnd 5f
+Cl2 q2 gnd 5f
+
+.tran 1p 4.2n
+
+.control
+set su = 50
+
+while $su >= 10
+    alterparam t_su = {$su}p
+    reset
+    run
+    meas tran vq1 FIND v(q1) AT=4.0n
+    meas tran vq2 FIND v(q2) AT=4.0n
+    if vq1 < 1.65 | vq2 > 0.15
+        echo "FAIL at $su ps (vq1=$&vq1, vq2=$&vq2)"
+        break
+    end
+    echo "PASS at $su ps"
+    set t_setup = $su
+    let next_su = $su - 1
+    set su = "$&next_su"
+    destroy all
+end
+
+echo "t_setup = $t_setup ps"
+.endc
+.end

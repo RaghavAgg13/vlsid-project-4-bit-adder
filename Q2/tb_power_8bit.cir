@@ -1,0 +1,93 @@
+Power and EDP Testbench (8-bit, 10 switching cycles at T_clk = 1.420 ns / 0.7042 GHz)
+
+.include adder_8bit.cir
+* for post-layout SIMD:
+* .include ../Magic/adder_8bit.spice
+* for no-SIMD baseline (pre / post):
+* .include adder_8bit_no_simd.cir
+* .include ../Magic/adder_8bit_no_simd.spice
+
+.param T    = 1.420n
+.param tr   = 25p
+.param half = {0.5*T}
+.param pw   = {0.5*T - tr}
+
+VDD vdd gnd 1.8V
+
+VClk  clk  gnd PULSE(0 1.8 {half} {tr} {tr} {pw} {T})
+VClk_ clk_ gnd PULSE(1.8 0 {half} {tr} {tr} {pw} {T})
+
+Va0  a0_ gnd PWL(0n 0V {1.28*T-tr} 0V {1.28*T} 1.8V {2.28*T-tr} 1.8V {2.28*T} 0V {3.28*T-tr} 0V {3.28*T} 1.8V {4.28*T-tr} 1.8V {4.28*T} 0V {5.28*T-tr} 0V {5.28*T} 1.8V {6.28*T-tr} 1.8V {6.28*T} 0V {9.28*T-tr} 0V {9.28*T} 1.8V)
+Va1  a1_ gnd PWL(0n 0V {1.28*T-tr} 0V {1.28*T} 1.8V {2.28*T-tr} 1.8V {2.28*T} 0V {4.28*T-tr} 0V {4.28*T} 1.8V {6.28*T-tr} 1.8V {6.28*T} 0V)
+Va2  a2_ gnd PWL(0n 0V {1.28*T-tr} 0V {1.28*T} 1.8V {2.28*T-tr} 1.8V {2.28*T} 0V {4.28*T-tr} 0V {4.28*T} 1.8V {6.28*T-tr} 1.8V {6.28*T} 0V {7.28*T-tr} 0V {7.28*T} 1.8V {8.28*T-tr} 1.8V {8.28*T} 0V {9.28*T-tr} 0V {9.28*T} 1.8V)
+Va3  a3_ gnd PWL(0n 0V {1.28*T-tr} 0V {1.28*T} 1.8V {2.28*T-tr} 1.8V {2.28*T} 0V {3.28*T-tr} 0V {3.28*T} 1.8V {4.28*T-tr} 1.8V {4.28*T} 0V {5.28*T-tr} 0V {5.28*T} 1.8V {6.28*T-tr} 1.8V {6.28*T} 0V {7.28*T-tr} 0V {7.28*T} 1.8V {8.28*T-tr} 1.8V {8.28*T} 0V {10.28*T-tr} 0V {10.28*T} 1.8V)
+Va4  a4_ gnd PWL(0n 0V {1.28*T-tr} 0V {1.28*T} 1.8V {2.28*T-tr} 1.8V {2.28*T} 0V {3.28*T-tr} 0V {3.28*T} 1.8V {4.28*T-tr} 1.8V {4.28*T} 0V {5.28*T-tr} 0V {5.28*T} 1.8V {6.28*T-tr} 1.8V {6.28*T} 0V {7.28*T-tr} 0V {7.28*T} 1.8V)
+Va5  a5_ gnd PWL(0n 0V {1.28*T-tr} 0V {1.28*T} 1.8V {2.28*T-tr} 1.8V {2.28*T} 0V {4.28*T-tr} 0V {4.28*T} 1.8V {6.28*T-tr} 1.8V {6.28*T} 0V {7.28*T-tr} 0V {7.28*T} 1.8V {9.28*T-tr} 1.8V {9.28*T} 0V {10.28*T-tr} 0V {10.28*T} 1.8V)
+Va6  a6_ gnd PWL(0n 0V {1.28*T-tr} 0V {1.28*T} 1.8V {2.28*T-tr} 1.8V {2.28*T} 0V {3.28*T-tr} 0V {3.28*T} 1.8V {4.28*T-tr} 1.8V {4.28*T} 0V {5.28*T-tr} 0V {5.28*T} 1.8V {6.28*T-tr} 1.8V {6.28*T} 0V {8.28*T-tr} 0V {8.28*T} 1.8V {10.28*T-tr} 1.8V {10.28*T} 0V)
+Va7  a7_ gnd PWL(0n 0V {1.28*T-tr} 0V {1.28*T} 1.8V {2.28*T-tr} 1.8V {2.28*T} 0V {4.28*T-tr} 0V {4.28*T} 1.8V {6.28*T-tr} 1.8V {6.28*T} 0V {8.28*T-tr} 0V {8.28*T} 1.8V {9.28*T-tr} 1.8V {9.28*T} 0V {10.28*T-tr} 0V {10.28*T} 1.8V)
+
+Vb0  b0_ gnd PWL(0n 0V {2.28*T-tr} 0V {2.28*T} 1.8V {3.28*T-tr} 1.8V {3.28*T} 0V {4.28*T-tr} 0V {4.28*T} 1.8V {6.28*T-tr} 1.8V {6.28*T} 0V {7.28*T-tr} 0V {7.28*T} 1.8V {9.28*T-tr} 1.8V {9.28*T} 0V {10.28*T-tr} 0V {10.28*T} 1.8V)
+Vb1  b1_ gnd PWL(0n 0V {2.28*T-tr} 0V {2.28*T} 1.8V {3.28*T-tr} 1.8V {3.28*T} 0V {4.28*T-tr} 0V {4.28*T} 1.8V {6.28*T-tr} 1.8V {6.28*T} 0V {7.28*T-tr} 0V {7.28*T} 1.8V)
+Vb2  b2_ gnd PWL(0n 0V {2.28*T-tr} 0V {2.28*T} 1.8V {3.28*T-tr} 1.8V {3.28*T} 0V {4.28*T-tr} 0V {4.28*T} 1.8V {6.28*T-tr} 1.8V {6.28*T} 0V {8.28*T-tr} 0V {8.28*T} 1.8V {9.28*T-tr} 1.8V {9.28*T} 0V {10.28*T-tr} 0V {10.28*T} 1.8V)
+Vb3  b3_ gnd PWL(0n 0V {2.28*T-tr} 0V {2.28*T} 1.8V {4.28*T-tr} 1.8V {4.28*T} 0V {5.28*T-tr} 0V {5.28*T} 1.8V {6.28*T-tr} 1.8V {6.28*T} 0V {8.28*T-tr} 0V {8.28*T} 1.8V {10.28*T-tr} 1.8V {10.28*T} 0V)
+Vb4  b4_ gnd PWL(0n 0V {2.28*T-tr} 0V {2.28*T} 1.8V {3.28*T-tr} 1.8V {3.28*T} 0V {4.28*T-tr} 0V {4.28*T} 1.8V {6.28*T-tr} 1.8V {6.28*T} 0V)
+Vb5  b5_ gnd PWL(0n 0V {2.28*T-tr} 0V {2.28*T} 1.8V {4.28*T-tr} 1.8V {4.28*T} 0V {5.28*T-tr} 0V {5.28*T} 1.8V {6.28*T-tr} 1.8V {6.28*T} 0V {9.28*T-tr} 0V {9.28*T} 1.8V {10.28*T-tr} 1.8V {10.28*T} 0V)
+Vb6  b6_ gnd PWL(0n 0V {2.28*T-tr} 0V {2.28*T} 1.8V {3.28*T-tr} 1.8V {3.28*T} 0V {4.28*T-tr} 0V {4.28*T} 1.8V {6.28*T-tr} 1.8V {6.28*T} 0V {7.28*T-tr} 0V {7.28*T} 1.8V {8.28*T-tr} 1.8V {8.28*T} 0V {10.28*T-tr} 0V {10.28*T} 1.8V)
+Vb7  b7_ gnd PWL(0n 0V {2.28*T-tr} 0V {2.28*T} 1.8V {3.28*T-tr} 1.8V {3.28*T} 0V {4.28*T-tr} 0V {4.28*T} 1.8V {6.28*T-tr} 1.8V {6.28*T} 0V {7.28*T-tr} 0V {7.28*T} 1.8V {8.28*T-tr} 1.8V {8.28*T} 0V {9.28*T-tr} 0V {9.28*T} 1.8V {10.28*T-tr} 1.8V {10.28*T} 0V)
+
+Vc0  c0_ gnd PWL(0n 0V {1.28*T-tr} 0V {1.28*T} 1.8V {2.28*T-tr} 1.8V {2.28*T} 0V {3.28*T-tr} 0V {3.28*T} 1.8V {4.28*T-tr} 1.8V {4.28*T} 0V {5.28*T-tr} 0V {5.28*T} 1.8V {6.28*T-tr} 1.8V {6.28*T} 0V {7.28*T-tr} 0V {7.28*T} 1.8V {9.28*T-tr} 1.8V {9.28*T} 0V {10.28*T-tr} 0V {10.28*T} 1.8V)
+
+* SIMD_MODE = 0 (8-bit mode)
+Vsimd simd_mode_ gnd 0V
+
+Xadder gnd vdd clk clk_
++ a0_ b0_ a1_ b1_ a2_ b2_ a3_ b3_
++ a4_ b4_ a5_ b5_ a6_ b6_ a7_ b7_
++ c0_ simd_mode_
++ l_s0 l_s1 l_s2 l_s3 l_cout0
++ l_s4 l_s5 l_s6 l_s7 l_cout1
++ adder_8bit
+
+* For no-SIMD baseline, comment Xadder above and uncomment below:
+* Xadder gnd vdd clk clk_
+* + a0_ b0_ a1_ b1_ a2_ b2_ a3_ b3_
+* + a4_ b4_ a5_ b5_ a6_ b6_ a7_ b7_
+* + c0_
+* + l_s0 l_s1 l_s2 l_s3 l_cout0
+* + l_s4 l_s5 l_s6 l_s7 l_cout1
+* + adder_8bit_no_simd
+
+.tran 2p {11.5*T}
+
+.control
+run
+set hcopypscolor = 1
+set curplottitle = Raghav_Aggarwal-2025102076-Part2-Q4
+
+* Clock Period
+meas tran t_period TRIG v(clk) VAL=0.9 RISE=2 TARG v(clk) VAL=0.9 RISE=3
+
+* Dynamic Power Measurement (10 switching cycles)
+meas tran i_avg AVG i(vdd) from=1.420n to=15.620n
+let p_avg = abs(i_avg) * 1.8
+let p_clk_inst = -(v(clk)*i(vclk) + v(clk_)*i(vclk_))
+meas tran p_clk AVG p_clk_inst from=1.420n to=15.620n
+let p_tot = p_avg + p_clk
+
+* Post-layout critical delay (SIMD Mode 0 default; uncomment for no-SIMD baseline)
+let t_pd_max = 650.89e-12
+* let t_pd_max = 564.04e-12
+let pdp = p_tot * t_pd_max
+let edp = p_tot * t_pd_max * t_pd_max
+
+echo "====================================================="
+echo "Clock Period (t_period)              = $&t_period s"
+echo "Average Dynamic Power (P_VDD)        = $&p_avg W"
+echo "Average Clock Power (P_clk)          = $&p_clk W"
+echo "Total Dynamic Power (P_tot)          = $&p_tot W"
+echo "Worst-Case Path Delay (t_pd_max)     = $&t_pd_max s"
+echo "Power-Delay Product (PDP)            = $&pdp J"
+echo "Energy-Delay Product (EDP)           = $&edp J*s"
+echo "====================================================="
+.endc
+.end

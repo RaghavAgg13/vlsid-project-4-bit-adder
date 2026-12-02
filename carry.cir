@@ -1,0 +1,81 @@
+.include inv.cir
+.param LAMBDA = 0.09u
+.param l = 2*LAMBDA
+
+.subckt carry c0 p0 p1 p2 p3 g0 g1 g2 g3 x1 x2 x3 c1 c2 c3 c4 clk vdd gnd params: w_pa=4*LAMBDA w_pb=7*LAMBDA w_na=10*LAMBDA w_nb=14*LAMBDA
+
+* It begins
+* c1 = g0 + p0*c0
+M1 x1 clk vdd vdd CMOSP W = {w_pa} L = {l} AS={5*w_pa*LAMBDA} PS={10*LAMBDA+2*w_pa} AD={5*w_pa*LAMBDA} PD={10*LAMBDA+2*w_pa}
+
+X1 x1 c1 vdd gnd inv_sk
+* keeper
+Mk1 x1 c1 vdd vdd CMOSP W = {3*LAMBDA} L = {9*LAMBDA} AS={5*3*LAMBDA*LAMBDA} PS={10*LAMBDA+6*LAMBDA} AD={5*3*LAMBDA*LAMBDA} PD={10*LAMBDA+6*LAMBDA}
+
+M2 x1 p0 y1 gnd CMOSN W = {w_na} L = {l} AS={5*w_na*LAMBDA} PS={10*LAMBDA+2*w_na} AD={5*w_na*LAMBDA} PD={10*LAMBDA+2*w_na}
+
+M3 y1 c0 z1 gnd CMOSN W = {w_na} L = {l} AS={5*w_na*LAMBDA} PS={10*LAMBDA+2*w_na} AD={5*w_na*LAMBDA} PD={10*LAMBDA+2*w_na}
+
+M4 x1 g0 z1 gnd CMOSN W = {6*LAMBDA} L = {l} AS={5*6*LAMBDA*LAMBDA} PS={10*LAMBDA+2*6*LAMBDA} AD={5*6*LAMBDA*LAMBDA} PD={10*LAMBDA+2*6*LAMBDA}
+
+* c2 = g1 + p1*g0 + p1*p0*c0
+M5 x2 clk vdd vdd CMOSP W = {w_pa} L = {l} AS={5*w_pa*LAMBDA} PS={10*LAMBDA+2*w_pa} AD={5*w_pa*LAMBDA} PD={10*LAMBDA+2*w_pa}
+
+X2 x2 c2 vdd gnd inv_sk
+* keeper
+Mk2 x2 c2 vdd vdd CMOSP W = {3*LAMBDA} L = {9*LAMBDA} AS={5*3*LAMBDA*LAMBDA} PS={10*LAMBDA+6*LAMBDA} AD={5*3*LAMBDA*LAMBDA} PD={10*LAMBDA+6*LAMBDA}
+
+M6 x2 g1 z1 gnd CMOSN W = {4*LAMBDA} L = {l} AS={5*4*LAMBDA*LAMBDA} PS={10*LAMBDA+2*4*LAMBDA} AD={5*4*LAMBDA*LAMBDA} PD={10*LAMBDA+2*4*LAMBDA}
+
+* MODL Bridge
+M7 x1 p1 x2 gnd CMOSN W = {w_na} L = {l} AS={5*w_na*LAMBDA} PS={10*LAMBDA+2*w_na} AD={5*w_na*LAMBDA} PD={10*LAMBDA+2*w_na}
+
+M8 z1 clk gnd gnd CMOSN W = {w_na} L = {l} AS={5*w_na*LAMBDA} PS={10*LAMBDA+2*w_na} AD={5*w_na*LAMBDA} PD={10*LAMBDA+2*w_na}
+M9 z1 clk gnd gnd CMOSN W = {w_na} L = {l} AS={5*w_na*LAMBDA} PS={10*LAMBDA+2*w_na} AD={5*w_na*LAMBDA} PD={10*LAMBDA+2*w_na}
+
+C1 x1 gnd 1f
+C2 x2 gnd 1f
+C3 y1 gnd 0.5f
+C4 z1 gnd 0.5f
+
+* c3 = g2 + p2*g1 + p2*p1*g0 + p2*p1*p0*c0
+M10 x3 clk vdd vdd CMOSP W = {w_pb} L = {l} AS={5*w_pb*LAMBDA} PS={10*LAMBDA+2*w_pb} AD={5*w_pb*LAMBDA} PD={10*LAMBDA+2*w_pb}
+
+X3 x3 c3 vdd gnd inv_sk
+* keeper
+Mk3 x3 c3 vdd vdd CMOSP W = {3*LAMBDA} L = {9*LAMBDA} AS={5*3*LAMBDA*LAMBDA} PS={10*LAMBDA+6*LAMBDA} AD={5*3*LAMBDA*LAMBDA} PD={10*LAMBDA+6*LAMBDA}
+
+M11 x3 p2 y3_1 gnd CMOSN W = {w_nb} L = {l} AS={5*w_nb*LAMBDA} PS={10*LAMBDA+2*w_nb} AD={5*w_nb*LAMBDA} PD={10*LAMBDA+2*w_nb}
+M12 x3 g2 z2 gnd CMOSN W = {4*LAMBDA} L = {l} AS={5*4*LAMBDA*LAMBDA} PS={10*LAMBDA+2*4*LAMBDA} AD={5*4*LAMBDA*LAMBDA} PD={10*LAMBDA+2*4*LAMBDA}
+
+M14 y3_1 p1 y3_2 gnd CMOSN W = {w_nb} L = {l} AS={5*w_nb*LAMBDA} PS={10*LAMBDA+2*w_nb} AD={5*w_nb*LAMBDA} PD={10*LAMBDA+2*w_nb}
+M15 y3_1 g1 z2 gnd CMOSN W = {5*LAMBDA} L = {l} AS={5*5*LAMBDA*LAMBDA} PS={10*LAMBDA+2*5*LAMBDA} AD={5*5*LAMBDA*LAMBDA} PD={10*LAMBDA+2*5*LAMBDA}
+
+M16 y3_2 p0 y3_3 gnd CMOSN W = {w_nb} L = {l} AS={5*w_nb*LAMBDA} PS={10*LAMBDA+2*w_nb} AD={5*w_nb*LAMBDA} PD={10*LAMBDA+2*w_nb}
+M17 y3_3 c0 z2 gnd CMOSN W = {w_nb} L = {l} AS={5*w_nb*LAMBDA} PS={10*LAMBDA+2*w_nb} AD={5*w_nb*LAMBDA} PD={10*LAMBDA+2*w_nb}
+M18 y3_2 g0 z2 gnd CMOSN W = {7*LAMBDA} L = {l} AS={5*7*LAMBDA*LAMBDA} PS={10*LAMBDA+2*7*LAMBDA} AD={5*7*LAMBDA*LAMBDA} PD={10*LAMBDA+2*7*LAMBDA}
+
+
+* c4 = g3 + p3*g2 + p3*p2*g1 + p3*p2*p1*g0 + p3*p2*p1*p0*c0
+M19 x4 clk vdd vdd CMOSP W = {w_pb} L = {l} AS={5*w_pb*LAMBDA} PS={10*LAMBDA+2*w_pb} AD={5*w_pb*LAMBDA} PD={10*LAMBDA+2*w_pb}
+
+X4 x4 c4 vdd gnd inv_sk
+* keeper
+Mk4 x4 c4 vdd vdd CMOSP W = {3*LAMBDA} L = {9*LAMBDA} AS={5*3*LAMBDA*LAMBDA} PS={10*LAMBDA+6*LAMBDA} AD={5*3*LAMBDA*LAMBDA} PD={10*LAMBDA+6*LAMBDA}
+
+M20 x4 g3 z2 gnd CMOSN W = {3*LAMBDA} L = {l} AS={5*3*LAMBDA*LAMBDA} PS={10*LAMBDA+2*3*LAMBDA} AD={5*3*LAMBDA*LAMBDA} PD={10*LAMBDA+2*3*LAMBDA}
+
+* MODL Bridge
+M21 x3 p3 x4 gnd CMOSN W = {w_nb} L = {l} AS={5*w_nb*LAMBDA} PS={10*LAMBDA+2*w_nb} AD={5*w_nb*LAMBDA} PD={10*LAMBDA+2*w_nb}
+
+M22 z2 clk gnd gnd CMOSN W = {w_nb} L = {l} AS={5*w_nb*LAMBDA} PS={10*LAMBDA+2*w_nb} AD={5*w_nb*LAMBDA} PD={10*LAMBDA+2*w_nb}
+M23 z2 clk gnd gnd CMOSN W = {w_nb} L = {l} AS={5*w_nb*LAMBDA} PS={10*LAMBDA+2*w_nb} AD={5*w_nb*LAMBDA} PD={10*LAMBDA+2*w_nb}
+
+C5 x3 gnd 1f
+C6 x4 gnd 1f
+C7 y3_1 gnd 0.5f
+C8 y3_2 gnd 0.5f
+C9 y3_3 gnd 0.5f
+C10 z2 gnd 0.5f
+
+.ends carry

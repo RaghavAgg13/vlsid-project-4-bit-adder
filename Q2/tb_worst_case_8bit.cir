@@ -1,0 +1,96 @@
+Worst-Case Delay Testbench (8-bit) A = 0xFF, B = 0x00, C0: 0 -> 1
+
+.include adder_8bit.cir
+* for post-layout SIMD:
+* .include ../Magic/adder_8bit.spice
+* for no-SIMD baseline (pre / post):
+* .include adder_8bit_no_simd.cir
+* .include ../Magic/adder_8bit_no_simd.spice
+
+VDD vdd gnd 1.8V
+
+VA0 a0_ gnd 1.8V
+VA1 a1_ gnd 1.8V
+VA2 a2_ gnd 1.8V
+VA3 a3_ gnd 1.8V
+VA4 a4_ gnd 1.8V
+VA5 a5_ gnd 1.8V
+VA6 a6_ gnd 1.8V
+VA7 a7_ gnd 1.8V
+
+VB0 b0_ gnd 0V
+VB1 b1_ gnd 0V
+VB2 b2_ gnd 0V
+VB3 b3_ gnd 0V
+VB4 b4_ gnd 0V
+VB5 b5_ gnd 0V
+VB6 b6_ gnd 0V
+VB7 b7_ gnd 0V
+
+VClk  clk  gnd PULSE(0 1.8 1.0n 25p 25p 0.975n 2.0n)
+VClk_ clk_ gnd PULSE(1.8 0 1.0n 25p 25p 0.975n 2.0n)
+
+VC0 c0_ gnd PWL(0 0 2.725n 0 2.75n 1.8 7.725n 1.8)
+
+* SIMD_MODE = 0 (8-bit mode) | change to 1.8V for Mode 1 (Dual 4-bit)
+Vsimd simd_mode_ gnd 0V
+* Vsimd simd_mode_ gnd 1.8V
+
+Xadder gnd vdd clk clk_
++ a0_ b0_ a1_ b1_ a2_ b2_ a3_ b3_
++ a4_ b4_ a5_ b5_ a6_ b6_ a7_ b7_
++ c0_ simd_mode_
++ l_s0 l_s1 l_s2 l_s3 l_cout0
++ l_s4 l_s5 l_s6 l_s7 l_cout1
++ adder_8bit
+
+* For no-SIMD baseline, comment Xadder above and uncomment below:
+* Xadder gnd vdd clk clk_
+* + a0_ b0_ a1_ b1_ a2_ b2_ a3_ b3_
+* + a4_ b4_ a5_ b5_ a6_ b6_ a7_ b7_
+* + c0_
+* + l_s0 l_s1 l_s2 l_s3 l_cout0
+* + l_s4 l_s5 l_s6 l_s7 l_cout1
+* + adder_8bit_no_simd
+
+.tran 0.002n 6.5n
+
+.control
+run
+set hcopypscolor = 1
+set curplottitle = Raghav_Aggarwal-2025102076-Part2-Q3-Q4
+
+meas tran t_c4_0  TRIG v(clk) VAL=0.9 FALL=1 TD=3.5n TARG v(xadder.c4_0)  VAL=0.9 RISE=1 TD=3.9n
+meas tran t_c_in1 TRIG v(clk) VAL=0.9 FALL=1 TD=3.5n TARG v(xadder.c_in1) VAL=0.9 RISE=1 TD=3.9n
+* for no-SIMD baseline:
+* meas tran t_c_in1 TRIG v(clk) VAL=0.9 FALL=1 TD=3.5n TARG v(xadder.c4_0)  VAL=0.9 RISE=1 TD=3.9n
+meas tran t_s3    TRIG v(clk) VAL=0.9 FALL=1 TD=3.5n TARG v(xadder.s3_)   VAL=0.9 FALL=1 TD=3.9n
+meas tran t_c8    TRIG v(clk) VAL=0.9 FALL=1 TD=3.5n TARG v(xadder.c4_1)  VAL=0.9 RISE=1 TD=3.9n
+meas tran t_s7    TRIG v(clk) VAL=0.9 FALL=1 TD=3.5n TARG v(xadder.s7_)   VAL=0.9 FALL=1 TD=3.9n
+
+let t_pd_max = max(t_c8, t_s7)
+* for Mode 1 (Dual 4-bit):
+* let t_pd_max = max(t_c4_0, t_s3)
+let t_su   = 0.036e-9
+* for post-layout:
+* let t_su   = 0.042e-9
+let t_min  = 2 * (t_pd_max + t_su)
+let f_max  = 1.0 / t_min
+
+echo "====================================================="
+echo "t_c4_0    = $&t_c4_0 s"
+echo "t_c_in1   = $&t_c_in1 s"
+echo "t_s3      = $&t_s3 s"
+echo "t_c8      = $&t_c8 s"
+echo "t_s7      = $&t_s7 s"
+echo "-----------------------------------------------------"
+echo "t_pd_max  = $&t_pd_max s"
+echo "t_min     = $&t_min s"
+echo "f_max     = $&f_max Hz"
+echo "====================================================="
+
+plot v(clk) v(xadder.c4_0) v(xadder.c_in1) v(xadder.c4_1) v(xadder.s7_) v(xadder.s3_)
+
+wrdata tb_worst_case_8bit.txt v(clk) v(xadder.c4_0) v(xadder.c_in1) v(xadder.c4_1) v(xadder.s7_) v(xadder.s3_)
+.endc
+.end

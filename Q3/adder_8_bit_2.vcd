@@ -1,0 +1,351 @@
+$date
+	Wed Dec  2 19:06:28 2026
+$end
+$version
+	Icarus Verilog
+$end
+$timescale
+	1ps
+$end
+$scope module adder_8_bit_tb $end
+$var wire 4 ! s2 [3:0] $end
+$var wire 4 " s1 [3:0] $end
+$var wire 4 # pmod_s1 [3:0] $end
+$var wire 1 $ pmod_cout2 $end
+$var wire 1 % pmod_cout1 $end
+$var wire 1 & c_out2 $end
+$var wire 1 ' c_out1 $end
+$var reg 4 ( a1_ [3:0] $end
+$var reg 4 ) a2_ [3:0] $end
+$var reg 4 * b1_ [3:0] $end
+$var reg 4 + b2_ [3:0] $end
+$var reg 1 , c_in_ $end
+$var reg 1 - clk $end
+$var reg 1 . rst $end
+$var reg 1 / simd_mode $end
+$scope module uut $end
+$var wire 4 0 a1_ [3:0] $end
+$var wire 4 1 a2_ [3:0] $end
+$var wire 4 2 b1_ [3:0] $end
+$var wire 4 3 b2_ [3:0] $end
+$var wire 1 4 c_in2 $end
+$var wire 1 , c_in_ $end
+$var wire 1 - clk $end
+$var wire 1 % pmod_cout1 $end
+$var wire 1 $ pmod_cout2 $end
+$var wire 4 5 pmod_s1 [3:0] $end
+$var wire 1 . rst $end
+$var wire 1 / simd_mode $end
+$var wire 4 6 s2_ [3:0] $end
+$var wire 4 7 s1_ [3:0] $end
+$var wire 1 8 c_out2_ $end
+$var wire 1 9 c_out1_ $end
+$var reg 4 : a1 [3:0] $end
+$var reg 4 ; a2 [3:0] $end
+$var reg 4 < b1 [3:0] $end
+$var reg 4 = b2 [3:0] $end
+$var reg 1 > c_in1 $end
+$var reg 1 ' c_out1 $end
+$var reg 1 & c_out2 $end
+$var reg 4 ? s1 [3:0] $end
+$var reg 4 @ s2 [3:0] $end
+$var reg 1 A simd_mode_reg $end
+$scope module A1 $end
+$var wire 4 B a [3:0] $end
+$var wire 4 C b [3:0] $end
+$var wire 1 D c1 $end
+$var wire 1 E c2 $end
+$var wire 1 F c3 $end
+$var wire 1 > c_in $end
+$var wire 1 9 c_out_ $end
+$var wire 4 G g [3:0] $end
+$var wire 4 H p [3:0] $end
+$var wire 4 I s_ [3:0] $end
+$upscope $end
+$scope module A2 $end
+$var wire 4 J a [3:0] $end
+$var wire 4 K b [3:0] $end
+$var wire 1 L c1 $end
+$var wire 1 M c2 $end
+$var wire 1 N c3 $end
+$var wire 1 4 c_in $end
+$var wire 1 8 c_out_ $end
+$var wire 4 O g [3:0] $end
+$var wire 4 P p [3:0] $end
+$var wire 4 Q s_ [3:0] $end
+$upscope $end
+$upscope $end
+$upscope $end
+$enddefinitions $end
+$comment Show the parameter values. $end
+$dumpall
+$end
+#0
+$dumpvars
+b0 Q
+b0 P
+b0 O
+0N
+0M
+0L
+b0 K
+b0 J
+b0 I
+b0 H
+b0 G
+0F
+0E
+0D
+b0 C
+b0 B
+0A
+b0 @
+b0 ?
+0>
+b0 =
+b0 <
+b0 ;
+b0 :
+09
+08
+b0 7
+b0 6
+b0 5
+04
+b0 3
+b0 2
+b0 1
+b0 0
+0/
+1.
+1-
+0,
+b0 +
+b0 *
+b0 )
+b0 (
+0'
+0&
+0%
+0$
+b0 #
+b0 "
+b0 !
+$end
+#5000
+0-
+0.
+#10000
+1-
+#15000
+0-
+1,
+b1111 )
+b1111 1
+b1111 (
+b1111 0
+#20000
+18
+1N
+1M
+1L
+14
+19
+1F
+1E
+1D
+b0 6
+b0 Q
+b0 7
+b0 I
+b1111 P
+b1111 H
+1>
+b1111 ;
+b1111 J
+b1111 :
+b1111 B
+1-
+#25000
+0-
+0,
+b10 +
+b10 3
+b101 )
+b101 1
+b1000 *
+b1000 2
+b1001 (
+b1001 0
+#30000
+08
+0E
+0F
+0D
+b1000 6
+b1000 Q
+b1 7
+b1 I
+b111 P
+b1 H
+b1000 G
+1$
+1&
+1%
+1'
+0>
+b10 =
+b10 K
+b1000 <
+b1000 C
+b101 ;
+b101 J
+b1001 :
+b1001 B
+1-
+#35000
+0-
+b11 +
+b11 3
+b10 )
+b10 1
+b1 *
+b1 2
+b1111 (
+b1111 0
+1/
+#40000
+1F
+0N
+1E
+0L
+1D
+19
+b101 6
+b101 Q
+b0 7
+b0 I
+04
+b1 P
+b10 O
+b1110 H
+b1 G
+0$
+0&
+b1000 !
+b1000 @
+b1 #
+b1 5
+b1 "
+b1 ?
+b11 =
+b11 K
+b1 <
+b1 C
+b10 ;
+b10 J
+b1111 :
+b1111 B
+1A
+1-
+#45000
+0-
+1,
+b1010 +
+b1010 3
+b1100 )
+b1100 1
+b101 *
+b101 2
+b110 (
+b110 0
+#50000
+1E
+09
+0M
+18
+1D
+b110 6
+b110 Q
+b1100 7
+b1100 I
+b110 P
+b1000 O
+b11 H
+b100 G
+b101 !
+b101 @
+b0 #
+b0 5
+b0 "
+b0 ?
+1>
+b1010 =
+b1010 K
+b101 <
+b101 C
+b1100 ;
+b1100 J
+b110 :
+b110 B
+1-
+#55000
+0-
+b100 +
+b100 3
+b1011 )
+b1011 1
+b111 *
+b111 2
+b1101 (
+b1101 0
+0/
+#60000
+1N
+1M
+1L
+14
+19
+18
+b0 6
+b0 Q
+b101 7
+b101 I
+b1111 P
+b0 O
+b1010 H
+b101 G
+1$
+1&
+0%
+0'
+b110 !
+b110 @
+b1100 #
+b1100 5
+b1100 "
+b1100 ?
+b100 =
+b100 K
+b111 <
+b111 C
+b1011 ;
+b1011 J
+b1101 :
+b1101 B
+0A
+1-
+#65000
+0-
+#70000
+1%
+1'
+b0 !
+b0 @
+b101 #
+b101 5
+b101 "
+b101 ?
+1-
+#75000
+0-

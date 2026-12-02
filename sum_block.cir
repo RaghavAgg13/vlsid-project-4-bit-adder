@@ -1,0 +1,16 @@
+* Static TG Sum Block
+.include inv.cir
+.param LAMBDA = 0.09u
+.param l = 2*LAMBDA
+
+.subckt sum_block a b b_ out vdd gnd params: w_p=3*LAMBDA w_n=3*LAMBDA
+
+X1 a a_ vdd gnd inv w_n=3 w_p=4
+
+M1 out b_ a gnd CMOSN W = {w_n} L = {l} AS={5*w_n*LAMBDA} PS={10*LAMBDA+2*w_n} AD={5*w_n*LAMBDA} PD={10*LAMBDA+2*w_n}
+M2 out b a vdd CMOSP W = {w_p} L = {l} AS={5*w_p*LAMBDA} PS={10*LAMBDA+2*w_p} AD={5*w_p*LAMBDA} PD={10*LAMBDA+2*w_p}
+
+M3 out b a_ gnd CMOSN W = {w_n} L = {l} AS={5*w_n*LAMBDA} PS={10*LAMBDA+2*w_n} AD={5*w_n*LAMBDA} PD={10*LAMBDA+2*w_n}
+M4 out b_ a_ vdd CMOSP W = {w_p} L = {l} AS={5*w_p*LAMBDA} PS={10*LAMBDA+2*w_p} AD={5*w_p*LAMBDA} PD={10*LAMBDA+2*w_p}
+
+.ends sum_block

@@ -1,0 +1,136 @@
+Undervolting Characterization at VDD = 1.7 V (f_max + Power & PDP)
+
+.include adder_4bit.cir
+* for post-layout
+* .include Magic/adder_2.spice
+
+.param Vdd_val = 1.7
+.param T = 780p
+.param tr = 0.08*T
+.param half = 0.5*T
+.param pw = 0.5*T - tr
+.param dt = T/50
+
+VDD vdd gnd {Vdd_val}
+VA0 a0_ gnd PULSE(0 {Vdd_val} 0n {tr} {tr} {1*T - tr} {2*T})
+VA1 a1_ gnd PULSE(0 {Vdd_val} 0n {tr} {tr} {2*T - tr} {4*T})
+VA2 a2_ gnd PULSE(0 {Vdd_val} 0n {tr} {tr} {4*T - tr} {8*T})
+VA3 a3_ gnd PULSE(0 {Vdd_val} 0n {tr} {tr} {8*T - tr} {16*T})
+VB0 b0_ gnd PULSE(0 {Vdd_val} 0n {tr} {tr} {16*T - tr} {32*T})
+VB1 b1_ gnd PULSE(0 {Vdd_val} 0n {tr} {tr} {32*T - tr} {64*T})
+VB2 b2_ gnd PULSE(0 {Vdd_val} 0n {tr} {tr} {64*T - tr} {128*T})
+VB3 b3_ gnd PULSE(0 {Vdd_val} 0n {tr} {tr} {128*T - tr} {256*T})
+VC0 c0_ gnd PULSE(0 {Vdd_val} 0n {tr} {tr} {256*T - tr} {512*T})
+VClk  clk  gnd PULSE(0 {Vdd_val} {half} {tr} {tr} {pw} {T})
+VClk_ clk_ gnd PULSE({Vdd_val} 0 {half} {tr} {tr} {pw} {T})
+
+Xadder a0_ a1_ a2_ a3_ b0_ b1_ b2_ b3_ c0_ clk clk_ vdd gnd s0 s1 s2 s3 c_out adder_4bit
+
+.tran {dt} {515*T}
+
+.control
+set t_ps = 780
+set t_min = 0
+
+* 1. Exhaustive 512-vector f_max sweep at VDD = 1.7 V
+while $t_ps >= 550
+    alterparam T = {$t_ps}p
+    reset
+    run
+    linearize v(a0_) v(a1_) v(a2_) v(a3_) v(b0_) v(b1_) v(b2_) v(b3_) v(c0_) v(s0) v(s1) v(s2) v(s3) v(c_out)
+
+    let va0 = v(a0_)
+    let va1 = v(a1_)
+    let va2 = v(a2_)
+    let va3 = v(a3_)
+    let vb0 = v(b0_)
+    let vb1 = v(b1_)
+    let vb2 = v(b2_)
+    let vb3 = v(b3_)
+    let vc0 = v(c0_)
+    let vs0v = v(s0)
+    let vs1v = v(s1)
+    let vs2v = v(s2)
+    let vs3v = v(s3)
+    let vcv  = v(c_out)
+
+    set k = 0
+    set fail = 0
+    while $k < 512
+        let ii = 50 * $k + 12
+        let io = 50 * $k + 115
+
+        let a   = (va0[$&ii] gt 0.85) + 2*(va1[$&ii] gt 0.85) + 4*(va2[$&ii] gt 0.85) + 8*(va3[$&ii] gt 0.85)
+        let b   = (vb0[$&ii] gt 0.85) + 2*(vb1[$&ii] gt 0.85) + 4*(vb2[$&ii] gt 0.85) + 8*(vb3[$&ii] gt 0.85)
+        let cin = (vc0[$&ii] gt 0.85)
+        let exp = a + b + cin
+
+        let s0val = vs0v[$&io]
+        let s1val = vs1v[$&io]
+        let s2val = vs2v[$&io]
+        let s3val = vs3v[$&io]
+        let cval  = vcv[$&io]
+
+        let got = (s0val gt 0.85) + 2*(s1val gt 0.85) + 4*(s2val gt 0.85) + 8*(s3val gt 0.85) + 16*(cval gt 0.85)
+        let rail_bad = ((s0val gt 0.20) and (s0val lt 1.50)) or ((s1val gt 0.20) and (s1val lt 1.50)) or ((s2val gt 0.20) and (s2val lt 1.50)) or ((s3val gt 0.20) and (s3val lt 1.50)) or ((cval gt 0.20) and (cval lt 1.50))
+
+        if (got ne exp) or (rail_bad gt 0.5)
+            echo "FAIL at $t_ps ps (cyc $k: A=$&a B=$&b C0=$&cin exp=$&exp got=$&got c_out=$&cval)"
+            set fail = 1
+            break
+        end
+
+        let nk = $k + 1
+        set k = "$&nk"
+    end
+
+    if $fail eq 1
+        break
+    end
+
+    echo "PASS at $t_ps ps"
+    set t_min = $t_ps
+    let next_t = $t_ps - 10
+    set t_ps = "$&next_t"
+    destroy all
+end
+
+let f_max = 1000.0 / $t_min
+echo "====================================================="
+echo "VDD = 1.7 V | T_min = $t_min ps | f_max = $&f_max GHz"
+echo "====================================================="
+
+* 2. Power & PDP Measurement at Verified f_max (T = $t_min ps)
+destroy all
+alterparam T = {$t_min}p
+reset
+run
+
+let t1_a = 1 * $t_min * 1e-12
+let t1_b = 256 * $t_min * 1e-12
+let t0_a = 257 * $t_min * 1e-12
+let t0_b = 512 * $t_min * 1e-12
+let p_clk_inst = -(v(clk)*i(vclk) + v(clk_)*i(vclk_))
+
+meas tran i_avg0 AVG i(vdd)      from=$&t0_a to=$&t0_b
+meas tran p_clk0 AVG p_clk_inst  from=$&t0_a to=$&t0_b
+meas tran i_avg1 AVG i(vdd)      from=$&t1_a to=$&t1_b
+meas tran p_clk1 AVG p_clk_inst  from=$&t1_a to=$&t1_b
+
+let p_vdd0 = abs(i_avg0) * 1.7
+let p_tot0 = p_vdd0 + p_clk0
+let p_vdd1 = abs(i_avg1) * 1.7
+let p_tot1 = p_vdd1 + p_clk1
+
+let t_pd_max = 264.57e-12
+* for post-layout:
+* let t_pd_max = 271.63e-12
+let pdp0 = p_tot0 * t_pd_max
+let pdp1 = p_tot1 * t_pd_max
+
+echo "-----------------------------------------------------"
+echo "C0=0 @ f_max: P_VDD = $&p_vdd0 W | P_clk = $&p_clk0 W | P_tot = $&p_tot0 W | PDP = $&pdp0 J"
+echo "C0=1 @ f_max: P_VDD = $&p_vdd1 W | P_clk = $&p_clk1 W | P_tot = $&p_tot1 W | PDP = $&pdp1 J"
+echo "====================================================="
+.endc
+.end

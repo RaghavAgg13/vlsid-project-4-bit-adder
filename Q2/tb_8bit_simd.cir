@@ -1,0 +1,61 @@
+* Top-Level Testbench: 8-bit SIMD Adder (8-bit Mode & Dual 4-bit Mode)
+.include adder_8bit.cir
+* for post-layout SIMD:
+* .include ../Magic/adder_8bit.spice
+
+VDD vdd gnd 1.8V
+
+* Vec1 (0.0..1.6ns): simd=0, 0xFF + 0x00 + 1 -> 0x00, cout0=1, cout1=1
+* Vec2 (1.6..3.2ns): simd=0, 0x59 + 0x28 + 0 -> 0x81, cout0=1, cout1=0
+* Vec3 (3.2..4.8ns): simd=1, 0xFF + 0x00 + 1 -> 0xF0, cout0=1, cout1=0 (0->1 block)
+* Vec4 (4.8..6.4ns): simd=1, 0x2F + 0x31 + 0 -> 0x50, cout0=1, cout1=0
+* Vec5 (6.4..8.0ns): simd=1, 0xC6 + 0xA5 + 1 -> 0x6C, cout0=0, cout1=1
+* Vec6 (8.0..9.6ns): simd=0, 0xBD + 0x47 + 1 -> 0x05, cout0=1, cout1=1 (1->0 recovery)
+
+VClk  clk  gnd PULSE(0 1.8 0.8n 25p 25p 0.775n 1.6n)
+VClk_ clk_ gnd PULSE(1.8 0 0.8n 25p 25p 0.775n 1.6n)
+
+Vsimd simd_mode_ gnd PWL(0n 0V 3.000n 0V 3.025n 1.8V 7.800n 1.8V 7.825n 0V 12.8n 0V)
+Vc0   c0_        gnd PWL(0n 1.8V 1.400n 1.8V 1.425n 0V 3.000n 0V 3.025n 1.8V 4.600n 1.8V 4.625n 0V 6.200n 0V 6.225n 1.8V 12.8n 1.8V)
+
+* CLA0 (A[3:0], B[3:0])
+Va0 a0_ gnd PWL(0n 1.8V 6.200n 1.8V 6.225n 0V 7.800n 0V 7.825n 1.8V 12.8n 1.8V)
+Va1 a1_ gnd PWL(0n 1.8V 1.400n 1.8V 1.425n 0V 3.000n 0V 3.025n 1.8V 7.800n 1.8V 7.825n 0V 12.8n 0V)
+Va2 a2_ gnd PWL(0n 1.8V 1.400n 1.8V 1.425n 0V 3.000n 0V 3.025n 1.8V 12.8n 1.8V)
+Va3 a3_ gnd PWL(0n 1.8V 6.200n 1.8V 6.225n 0V 7.800n 0V 7.825n 1.8V 12.8n 1.8V)
+
+Vb0 b0_ gnd PWL(0n 0V 4.600n 0V 4.625n 1.8V 12.8n 1.8V)
+Vb1 b1_ gnd PWL(0n 0V 7.800n 0V 7.825n 1.8V 12.8n 1.8V)
+Vb2 b2_ gnd PWL(0n 0V 6.200n 0V 6.225n 1.8V 12.8n 1.8V)
+Vb3 b3_ gnd PWL(0n 0V 1.400n 0V 1.425n 1.8V 3.000n 1.8V 3.025n 0V 12.8n 0V)
+
+* CLA1 (A[7:4], B[7:4])
+Va4 a4_ gnd PWL(0n 1.8V 4.600n 1.8V 4.625n 0V 7.800n 0V 7.825n 1.8V 12.8n 1.8V)
+Va5 a5_ gnd PWL(0n 1.8V 1.400n 1.8V 1.425n 0V 3.000n 0V 3.025n 1.8V 6.200n 1.8V 6.225n 0V 7.800n 0V 7.825n 1.8V 12.8n 1.8V)
+Va6 a6_ gnd PWL(0n 1.8V 4.600n 1.8V 4.625n 0V 6.200n 0V 6.225n 1.8V 7.800n 1.8V 7.825n 0V 12.8n 0V)
+Va7 a7_ gnd PWL(0n 1.8V 1.400n 1.8V 1.425n 0V 3.000n 0V 3.025n 1.8V 4.600n 1.8V 4.625n 0V 6.200n 0V 6.225n 1.8V 12.8n 1.8V)
+
+Vb4 b4_ gnd PWL(0n 0V 4.600n 0V 4.625n 1.8V 6.200n 1.8V 6.225n 0V 12.8n 0V)
+Vb5 b5_ gnd PWL(0n 0V 1.400n 0V 1.425n 1.8V 3.000n 1.8V 3.025n 0V 4.600n 0V 4.625n 1.8V 7.800n 1.8V 7.825n 0V 12.8n 0V)
+Vb6 b6_ gnd PWL(0n 0V 7.800n 0V 7.825n 1.8V 12.8n 1.8V)
+Vb7 b7_ gnd PWL(0n 0V 6.200n 0V 6.225n 1.8V 7.800n 1.8V 7.825n 0V 12.8n 0V)
+
+X1 gnd vdd clk clk_
++ a0_ b0_ a1_ b1_ a2_ b2_ a3_ b3_
++ a4_ b4_ a5_ b5_ a6_ b6_ a7_ b7_
++ c0_ simd_mode_
++ l_s0 l_s1 l_s2 l_s3 l_cout0
++ l_s4 l_s5 l_s6 l_s7 l_cout1
++ adder_8bit
+
+.tran 5p 12.8n
+
+.control
+run
+set hcopypscolor = 1
+set curplottitle = Raghav_Aggarwal-2025102076-Part2-Q3
+
+wrdata q3_modes.txt v(clk) v(simd_mode_) v(X1.c4_0) v(X1.c_in1) v(l_cout0) v(l_s4) v(l_cout1)
+plot v(clk) v(simd_mode_) v(X1.c4_0) v(X1.c_in1) v(l_cout0) v(l_s4) v(l_cout1)
+.endc
+.end

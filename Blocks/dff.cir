@@ -1,0 +1,23 @@
+* D Flip Flop
+
+.include TSMC_180nm.txt
+.include inv.cir
+.param LAMBDA = 0.09u
+.param l = 2*LAMBDA
+.global gnd clk_
+
+.subckt dff d out clk vdd gnd params: w_n=3*LAMBDA w_p=3*LAMBDA
+
+M1 d clk m vdd CMOSP W = {3*LAMBDA} L = {l} AS={5*3*LAMBDA*LAMBDA} PS={10*LAMBDA+2*3*LAMBDA} AD={5*3*LAMBDA*LAMBDA} PD={10*LAMBDA+2*3*LAMBDA}
+
+M2 d clk_ m gnd CMOSN W = {w_n} L = {l} AS={5*w_n*LAMBDA} PS={10*LAMBDA+2*w_n} AD={5*w_n*LAMBDA} PD={10*LAMBDA+2*w_n}
+
+X1 m qm vdd gnd inv w_n=3 w_p=3
+
+M3 qm clk_ q_ vdd CMOSP W = {w_p} L = {l} AS={5*w_p*LAMBDA} PS={10*LAMBDA+2*w_p} AD={5*w_p*LAMBDA} PD={10*LAMBDA+2*w_p}
+
+M4 qm clk q_ gnd CMOSN W = {w_n} L = {l} AS={5*w_n*LAMBDA} PS={10*LAMBDA+2*w_n} AD={5*w_n*LAMBDA} PD={10*LAMBDA+2*w_n}
+
+X2 q_ out vdd gnd inv w_n=3 w_p=4
+
+.ends dff

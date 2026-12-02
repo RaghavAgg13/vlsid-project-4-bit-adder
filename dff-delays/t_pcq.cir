@@ -1,0 +1,31 @@
+* DFF Clock-to-Q Delay (t_pcq)
+* Settle D well before clk rising edge and measure 50% clk rise to 50% Q.
+
+.include TSMC_180nm.txt
+.include ../dff.cir
+* for post-layout
+* .include ../Magic/DFF/dff.spice
+.global gnd clk_
+
+Vdd vdd gnd 1.8V
+Vd d gnd PWL(0n 0 2.2n 0 2.25n 1.8 4.2n 1.8 4.25n 0 6.2n 0 6.25n 1.8)
+VClk clk gnd PULSE(0 1.8 1n 0.05n 0.05n 1n 2n)
+VClk_ clk_ gnd PULSE(1.8 0 1n 0.05n 0.05n 1n 2n)
+
+X1 d q clk vdd gnd dff
+Cload q gnd 5f
+
+.tran 1p 8n
+
+.control
+run
+meas tran t_cq_lh TRIG v(clk) VAL=0.9 RISE=1 TD=2.5n TARG v(q) VAL=0.9 RISE=1 TD=2.5n
+meas tran t_cq_hl TRIG v(clk) VAL=0.9 RISE=1 TD=4.5n TARG v(q) VAL=0.9 FALL=1 TD=4.5n
+let t_cq_avg = (t_cq_lh + t_cq_hl) / 2
+
+echo "t_cq_lh  = $&t_cq_lh s"
+echo "t_cq_hl  = $&t_cq_hl s"
+echo "t_cq_avg = $&t_cq_avg s"
+wrdata t_pcq.txt v(d) v(q) v(clk)
+.endc
+.end

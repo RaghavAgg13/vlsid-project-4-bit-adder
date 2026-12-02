@@ -1,0 +1,50 @@
+* DFF Hold Time (t_hold)
+* Hold D stable before clk rises (3.025 ns), then flip D at 3.025 ns + t_h
+* sweeping t_h from 0 ps backward till Q fails to hold the old bit.
+
+.include TSMC_180nm.txt
+.include ../dff.cir
+* for post-layout
+* .include ../Magic/DFF/dff.spice
+.global gnd clk_
+
+.param t_h = 0p
+
+Vdd vdd gnd 1.8V
+VClk clk gnd PULSE(0 1.8 1n 0.05n 0.05n 1n 2n)
+VClk_ clk_ gnd PULSE(1.8 0 1n 0.05n 0.05n 1n 2n)
+
+Vd1 d1 gnd PWL(0n 0 {3.025n + t_h - 0.025n} 0 {3.025n + t_h + 0.025n} 1.8)
+Vd2 d2 gnd PWL(0n 1.8 {3.025n + t_h - 0.025n} 1.8 {3.025n + t_h + 0.025n} 0)
+
+X1 d1 q1 clk vdd gnd dff
+X2 d2 q2 clk vdd gnd dff
+
+Cl1 q1 gnd 5f
+Cl2 q2 gnd 5f
+
+.tran 1p 4.2n
+
+.control
+set th = 0
+
+while $th >= -45
+    alterparam t_h = {$th}p
+    reset
+    run
+    meas tran vq1 FIND v(q1) AT=4.0n
+    meas tran vq2 FIND v(q2) AT=4.0n
+    if vq1 > 0.15 | vq2 < 1.65
+        echo "FAIL at $th ps (vq1=$&vq1, vq2=$&vq2)"
+        break
+    end
+    echo "PASS at $th ps"
+    set t_hold = $th
+    let next_th = $th - 1
+    set th = "$&next_th"
+    destroy all
+end
+
+echo "t_hold = $t_hold ps"
+.endc
+.end
